@@ -13,6 +13,63 @@
       font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
       background-color: #f1f5f9;
       color: #0f172a;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      padding-bottom: 5.25rem;
+    }
+    @media (min-width: 768px) {
+      body { padding-bottom: 1.5rem; }
+    }
+    /* Smooth Dark Mode Theme for Night Shifts */
+    html.dark body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+    }
+    html.dark header {
+      background: linear-gradient(135deg, #0c4a6e 0%, #0f172a 100%) !important;
+      border-bottom: 1px solid #1e293b;
+    }
+    html.dark .bg-white { background-color: #111827 !important; }
+    html.dark .bg-slate-50, html.dark .bg-slate-50\/80, html.dark .bg-slate-100, html.dark .bg-slate-100\/80 { background-color: #1e293b !important; }
+    html.dark .bg-sky-50, html.dark .bg-sky-50\/70, html.dark .bg-sky-50\/30 { background-color: rgba(14, 165, 233, 0.14) !important; }
+    html.dark .bg-amber-50, html.dark .bg-amber-50\/70, html.dark .bg-amber-50\/30, html.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.15) !important; }
+    html.dark .bg-indigo-50, html.dark .bg-indigo-50\/60, html.dark .bg-indigo-50\/70, html.dark .bg-indigo-50\/30 { background-color: rgba(99, 102, 241, 0.16) !important; }
+    html.dark .bg-emerald-50, html.dark .bg-emerald-50\/70, html.dark .bg-emerald-50\/40, html.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.15) !important; }
+    html.dark .bg-purple-50, html.dark .bg-purple-100 { background-color: rgba(168, 85, 247, 0.18) !important; }
+    html.dark .bg-rose-50 { background-color: rgba(244, 63, 94, 0.15) !important; }
+    html.dark .border-slate-100, html.dark .border-slate-200, html.dark .border-slate-300 { border-color: #1f2937 !important; }
+    html.dark .border-sky-200, html.dark .border-indigo-200, html.dark .border-amber-200, html.dark .border-emerald-200 { border-color: #334155 !important; }
+    html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1f2937 !important; }
+    html.dark .text-slate-900, html.dark .text-slate-800 { color: #f8fafc !important; }
+    html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; }
+    html.dark .text-slate-500, html.dark .text-slate-400 { color: #94a3b8 !important; }
+    html.dark .text-sky-900, html.dark .text-sky-800, html.dark .text-sky-700 { color: #7dd3fc !important; }
+    html.dark .text-amber-900, html.dark .text-amber-800, html.dark .text-amber-700 { color: #fcd34d !important; }
+    html.dark .text-indigo-900, html.dark .text-indigo-800, html.dark .text-indigo-700 { color: #a5b4fc !important; }
+    html.dark .text-purple-950, html.dark .text-purple-900, html.dark .text-purple-800 { color: #d8b4fe !important; }
+    html.dark .text-emerald-900, html.dark .text-emerald-800, html.dark .text-emerald-700 { color: #6ee7b7 !important; }
+    html.dark input, html.dark select, html.dark textarea {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    html.dark #ringTrackCircle { stroke: #1e293b !important; }
+    html.dark #bottomNavBar {
+      background-color: rgba(15, 23, 42, 0.94) !important;
+      border-color: #1e293b !important;
+    }
+    html.dark .tab-nav-btn.tab-active {
+      color: #38bdf8 !important;
+      background-color: rgba(56, 189, 248, 0.14) !important;
+    }
+    .tab-nav-btn.tab-active {
+      color: #0284c7;
+      background-color: #e0f2fe;
+    }
+    #bottomNavBar {
+      background-color: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
     input[type="time"], input[type="date"], input[type="month"], select {
       direction: ltr;
@@ -34,9 +91,11 @@
       will-change: transform, opacity;
     }
     @media print {
-      header button, #punchHeroSection, #manualEntrySection, #actionsBarSection, .no-print {
+      header button, #punchHeroSection, #manualEntrySection, #actionsBarSection, #bottomNavBar, #desktopTabBar, .no-print {
         display: none !important;
       }
+      [data-tab-panel] { display: block !important; }
+      #kpiSummarySection { display: grid !important; }
       body { background: #fff !important; }
       section { box-shadow: none !important; border-color: #cbd5e1 !important; }
       #printHeader { display: block !important; }
@@ -51,7 +110,7 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- Header -->
-  <header class="bg-[#00A8E8] text-white shadow-md">
+  <header class="bg-gradient-to-l from-[#00A8E8] to-[#0077B6] text-white shadow-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -89,6 +148,14 @@
           </svg>
           مزامنة Drive
         </button>
+        <button id="btnToggleDarkMode" type="button" title="تبديل الوضع الليلي" class="p-2 rounded-xl bg-[#0B2545]/25 hover:bg-[#0B2545]/40 text-white transition cursor-pointer flex items-center justify-center" aria-label="تبديل الوضع الليلي">
+          <svg id="iconMoon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+          <svg id="iconSun" class="w-4 h-4 hidden text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+        </button>
         <button id="btnOpenSettings" type="button" class="px-3 py-2 rounded-xl bg-[#0B2545]/25 hover:bg-[#0B2545]/40 text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -103,6 +170,17 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
+    <!-- Desktop Quick View Switcher -->
+    <div id="desktopTabBar" class="hidden md:flex items-center justify-between gap-3 bg-white rounded-2xl p-2 border border-slate-200 shadow-sm no-print">
+      <div class="flex items-center gap-1.5">
+        <button type="button" data-tab-target="all" class="tab-nav-btn tab-active px-4 py-2 rounded-xl text-xs font-extrabold text-slate-600 transition cursor-pointer">عرض الكل</button>
+        <button type="button" data-tab-target="punch" class="tab-nav-btn px-4 py-2 rounded-xl text-xs font-extrabold text-slate-600 transition cursor-pointer">البصمة النشطة</button>
+        <button type="button" data-tab-target="summary" class="tab-nav-btn px-4 py-2 rounded-xl text-xs font-extrabold text-slate-600 transition cursor-pointer">الملخص والمرتب</button>
+        <button type="button" data-tab-target="log" class="tab-nav-btn px-4 py-2 rounded-xl text-xs font-extrabold text-slate-600 transition cursor-pointer">السجل والتسجيل اليدوي</button>
+      </div>
+      <span class="text-xs font-bold text-slate-400 px-2">واجهة حديثة • تدعم الوضع الليلي</span>
+    </div>
+
     <!-- Print-Only Payslip Header -->
     <div id="printHeader" class="hidden text-center pb-4 border-b-2 border-slate-300">
       <h2 class="text-xl font-extrabold text-slate-900">كشف ساعات العمل ومرتب الصيدلي — مستشفى مصر للطيران</h2>
@@ -110,14 +188,14 @@
     </div>
 
     <!-- Fingerprint Punch-In Hero Section (Like Screenshot) -->
-    <section id="punchHeroSection" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 flex flex-col lg:flex-row items-center justify-between gap-8">
+    <section id="punchHeroSection" data-tab-panel="punch" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col lg:flex-row items-center justify-between gap-8">
       <!-- Circular Fingerprint Ring -->
       <div class="flex flex-col items-center justify-center w-full lg:w-1/2">
         <div class="relative w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center">
           <!-- Outer Ring -->
           <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
-            <circle cx="50" cy="50" r="46" fill="none" stroke="#e2e8f0" stroke-width="2.2" />
-            <circle id="ringProgress" cx="50" cy="50" r="46" fill="none" stroke="#00A8E8" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289" class="transition-all duration-500" />
+            <circle id="ringTrackCircle" cx="50" cy="50" r="46" fill="none" stroke="#e2e8f0" stroke-width="2.6" />
+            <circle id="ringProgress" cx="50" cy="50" r="46" fill="none" stroke="#00A8E8" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289" class="transition-all duration-500" />
           </svg>
 
           <!-- Top Pause / Active Indicator -->
@@ -137,6 +215,9 @@
             </div>
             <div id="punchElapsedDisplay" class="text-base sm:text-lg font-extrabold text-[#00A8E8] mt-1 tracking-wider" dir="ltr">
               00:00:00
+            </div>
+            <div id="punchPhasePill" class="mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500">
+              بانتظار بدء الشفت
             </div>
           </div>
 
@@ -277,7 +358,7 @@
     </section>
 
     <!-- Summary KPI Cards (By Days + Dedicated <6h Partial Morning Card) -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+    <section id="kpiSummarySection" data-tab-panel="summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
         <div class="flex items-center justify-between mb-2">
           <span class="text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full">صباحي كامل (≥6 س)</span>
@@ -325,7 +406,7 @@
     </section>
 
     <!-- Manual Entry Section (Forgotten Days & Manual Date Entry) -->
-    <section id="manualEntrySection" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-4">
+    <section id="manualEntrySection" data-tab-panel="log" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-4">
       <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/70">
         <div>
           <h2 class="text-base sm:text-lg font-extrabold text-slate-900">إدخال يدوي للتواريخ والأيام الفائتة</h2>
@@ -497,7 +578,7 @@
     </section>
 
     <!-- Actions & Export Bar -->
-    <section id="actionsBarSection" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <section id="actionsBarSection" data-tab-panel="summary" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2">
         <label for="filterMonth" class="text-xs font-bold text-slate-700">دورة المرتب (26 ← 25):</label>
         <div class="flex items-center gap-1">
@@ -544,14 +625,21 @@
       </div>
     </section>
 
-    <!-- Shifts Table -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <!-- Shifts Table & Mobile Day Cards -->
+    <section id="shiftsLogSection" data-tab-panel="log" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
         <h2 class="text-base font-extrabold text-slate-900">سجل الأيام والشفتات</h2>
         <span id="tableCountBadge" class="text-xs font-bold text-slate-500">0 سجل</span>
       </div>
 
-      <div class="overflow-x-auto">
+      <!-- Mobile Day Cards View -->
+      <div id="mobileLogCards" class="md:hidden p-3.5 space-y-3"></div>
+      <div id="mobileLogTotals" class="hidden md:hidden mx-3.5 mb-3.5 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+        <span class="text-xs font-extrabold text-emerald-900">الإجمالي المصفّى للشهر</span>
+        <span id="mobileFootTotal" class="text-base font-extrabold text-emerald-700">0 ج.م</span>
+      </div>
+
+      <div class="hidden md:block overflow-x-auto">
         <table class="w-full text-right border-collapse min-w-[780px]">
           <thead>
             <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600">
@@ -779,6 +867,37 @@
     </div>
   </div>
 
+  <!-- Mobile Fixed Bottom Navigation Bar -->
+  <nav id="bottomNavBar" aria-label="التنقل الرئيسي" class="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 shadow-lg no-print">
+    <div class="grid grid-cols-4 gap-1 px-2 py-1.5 max-w-lg mx-auto">
+      <button type="button" data-tab-target="punch" class="tab-nav-btn tab-active flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-extrabold text-slate-500 transition cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
+        </svg>
+        البصمة
+      </button>
+      <button type="button" data-tab-target="summary" class="tab-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-extrabold text-slate-500 transition cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+        </svg>
+        الملخص
+      </button>
+      <button type="button" data-tab-target="log" class="tab-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-extrabold text-slate-500 transition cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+        </svg>
+        السجل
+      </button>
+      <button type="button" id="btnBottomSettings" class="tab-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-extrabold text-slate-500 transition cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        الإعدادات
+      </button>
+    </div>
+  </nav>
+
   <!-- Toast Notification -->
   <div id="toast" class="hidden fixed bottom-5 left-5 z-50 bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-xl shadow-lg"></div>
 
@@ -793,6 +912,7 @@
       makeupLateMorning: false,
       autoStopPlan: 'ask',
       nightCheckinTime: '00:00',
+      darkMode: false,
       normalRate: 90,
       mastersRate: 115,
       morningThreshold: 6,
@@ -1276,8 +1396,14 @@
       const cancelBtn = document.getElementById('btnCancelPunch');
       const badge = document.getElementById('liveActiveBadge');
 
+      const phasePill = document.getElementById('punchPhasePill');
       if (!activePunch) {
         ringProg.style.strokeDashoffset = '289';
+        ringProg.style.stroke = '#00A8E8';
+        if (phasePill) {
+          phasePill.className = 'mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500';
+          phasePill.textContent = 'بانتظار بدء الشفت';
+        }
         dot.className = 'w-2 h-2 rounded-full bg-slate-400';
         label.textContent = 'جاهز للبصمة';
         title.textContent = 'اضغط البصمة لبدء اليوم';
@@ -1309,8 +1435,44 @@
       const hhStr = String(startObj.getHours()).padStart(2, '0');
       const mmStr = String(startObj.getMinutes()).padStart(2, '0');
 
-      const pct = Math.min(1, elapsedMs / (24 * 3600000));
-      ringProg.style.strokeDashoffset = String(289 * (1 - pct));
+      // Dynamic phase-aware progress ring (updated cleanly right after split calculation)
+      const splitForRing = calculateAutoSplit(activePunch.startMs, nowMs, config.degree);
+      let ringPct = Math.min(1, elapsedMs / (24 * 3600000));
+      let ringColor = '#0284c7';
+      let phaseText = 'الشفت نشط';
+      let phaseCls = 'mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700';
+
+      if (splitForRing.hasNight) {
+        ringPct = Math.min(1, (splitForRing.nightHours || 0) / 12);
+        ringColor = '#7c3aed';
+        phaseText = `شفت النايت: ${splitForRing.nightHours.toFixed(1)} / 12 س`;
+        phaseCls = 'mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800';
+      } else if (splitForRing.hasEvening) {
+        const evTarget = splitForRing.eveningPay >= config.eveningFullPay ? 5 : 2.5;
+        ringPct = Math.min(1, (splitForRing.eveningHours || 0) / evTarget);
+        ringColor = '#f59e0b';
+        phaseText = `عيادة مسائية (${splitForRing.eveningLabel || ''})`;
+        phaseCls = 'mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+      } else if (splitForRing.hasMorning) {
+        const thresh = config.morningThreshold || 6;
+        ringPct = Math.min(1, (splitForRing.morningHours || 0) / thresh);
+        if (splitForRing.morningHours >= thresh - 0.001) {
+          ringColor = '#10b981';
+          phaseText = 'تم تثبيت أجر الصباحي الكامل ✓';
+          phaseCls = 'mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700';
+        } else {
+          const rem = Math.max(0, thresh - splitForRing.morningHours);
+          ringColor = '#0284c7';
+          phaseText = `صباحي: باقي ${rem.toFixed(1)} س لتثبيت الـ ${formatMoney(getHourlyRate(config.degree) * 8)}`;
+          phaseCls = 'mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700';
+        }
+      }
+      ringProg.style.stroke = ringColor;
+      ringProg.style.strokeDashoffset = String(289 * (1 - Math.max(0.03, ringPct)));
+      if (phasePill) {
+        phasePill.className = phaseCls;
+        phasePill.textContent = phaseText;
+      }
 
       dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
       label.textContent = 'الشفت نشط (اضغط البصمة للانصراف)';
@@ -1671,6 +1833,9 @@
 
       const tbody = document.getElementById('entriesTableBody');
       const tfoot = document.getElementById('entriesTableFoot');
+      const mobileCardsEl = document.getElementById('mobileLogCards');
+      const mobileTotalsEl = document.getElementById('mobileLogTotals');
+      const mobileCardFragments = [];
 
       if (list.length === 0) {
         tbody.innerHTML = `
@@ -1679,10 +1844,15 @@
               لا توجد شفتات مسجلة بعد. اضغط البصمة بالأعلى لبدء اليوم أو استخدم التسجيل اليدوي.
             </td>
           </tr>`;
+        if (mobileCardsEl) {
+          mobileCardsEl.innerHTML = `<div class="py-8 text-center text-slate-400 text-xs font-bold">لا توجد شفتات مسجلة بعد. ابدأ البصمة أو سجّل يدوياً.</div>`;
+        }
+        if (mobileTotalsEl) mobileTotalsEl.classList.add('hidden');
         tfoot.classList.add('hidden');
       } else {
         const mVal = document.getElementById('filterMonth').value;
         const range = getPayrollRange(mVal);
+        const dayNamesAr = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
         tbody.innerHTML = list.map(item => {
           const inPayroll = !range || (item.date >= range.startDate && item.date <= range.endDate);
@@ -1737,6 +1907,49 @@
 
           const notesHtml = item.notes ? `<div class="text-xs text-slate-400 mt-0.5">${escapeHtml(item.notes)}</div>` : '';
 
+          // Build matching sleek Mobile Day Card
+          const dParts = item.date.split('-').map(Number);
+          const dObj = dParts.length === 3 ? new Date(dParts[0], dParts[1] - 1, dParts[2]) : null;
+          const dayName = dObj ? dayNamesAr[dObj.getDay()] : '';
+          const shiftChips = [];
+          if (item.hasMorning) {
+            shiftChips.push(inPayroll
+              ? `<span class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-sky-50 text-sky-800 border border-sky-200">صباحي ${item.morningHours.toFixed(1)} س • ${formatMoney(item.morningPay)}</span>`
+              : `<span class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-400 line-through">صباحي (للشهر القادم)</span>`);
+          }
+          if (item.hasEvening) {
+            shiftChips.push(inEvening
+              ? `<span class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">${item.eveningLabel} • ${formatMoney(item.eveningPay)}</span>`
+              : `<span class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-400 line-through">عيادة (للشهر السابق)</span>`);
+          }
+          if (item.hasNight) {
+            shiftChips.push(inPayroll
+              ? `<span class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">نايت ${item.nightHours.toFixed(1)} س • ${formatMoney(item.nightPay)}</span>`
+              : `<span class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-400 line-through">نايت (للشهر القادم)</span>`);
+          }
+          mobileCardFragments.push(`
+            <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/80 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-extrabold text-slate-900">${dayName ? dayName + ' • ' : ''}${item.date}</span>
+                    ${degBadge}
+                  </div>
+                  ${item.notes ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(item.notes)}</div>` : ''}
+                </div>
+                <div class="text-left shrink-0">
+                  <div class="text-sm font-extrabold text-emerald-700">${formatMoney(rowCountedPay)}</div>
+                  <div class="text-[11px] text-slate-400">${item.totalHours.toFixed(1)} س</div>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5">${shiftChips.join('')}</div>
+              <div class="flex items-center justify-end gap-2 pt-1.5 border-t border-slate-200/70 no-print">
+                <button type="button" data-edit-id="${item.id}" class="px-3 py-1 rounded-lg bg-sky-50 text-sky-700 text-xs font-bold cursor-pointer">تعديل</button>
+                <button type="button" data-delete-id="${item.id}" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold cursor-pointer">حذف</button>
+              </div>
+            </div>
+          `);
+
           return `
             <tr class="hover:bg-slate-50/80 transition">
               <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">${item.date}${notesHtml}</td>
@@ -1763,6 +1976,11 @@
             </tr>`;
         }).join('');
 
+        if (mobileCardsEl) mobileCardsEl.innerHTML = mobileCardFragments.join('');
+        if (mobileTotalsEl) {
+          mobileTotalsEl.classList.remove('hidden');
+          document.getElementById('mobileFootTotal').textContent = formatMoney(sumTP);
+        }
         tfoot.classList.remove('hidden');
         document.getElementById('footMorning').textContent = formatMoney(sumMP);
         document.getElementById('footEvening').textContent = formatMoney(sumEP);
@@ -2419,7 +2637,7 @@
         finishPunchAt(endMs, 'بصمة (تم تصحيح وقت الانصراف)');
       });
 
-      document.getElementById('entriesTableBody').addEventListener('click', (e) => {
+      const handleLogActionClick = (e) => {
         const editBtn = e.target.closest('[data-edit-id]');
         if (editBtn) {
           startEditEntry(editBtn.getAttribute('data-edit-id'));
@@ -2434,7 +2652,60 @@
         renderTableAndKPIs();
         if (typeof window._triggerAutoDriveSync === 'function') window._triggerAutoDriveSync();
         showToast('تم حذف السجل');
+      };
+      document.getElementById('entriesTableBody').addEventListener('click', handleLogActionClick);
+      const mobileCardsContainer = document.getElementById('mobileLogCards');
+      if (mobileCardsContainer) mobileCardsContainer.addEventListener('click', handleLogActionClick);
+
+      // Dark Mode Toggle & Persistence
+      function applyDarkMode() {
+        const isDark = Boolean(config.darkMode);
+        document.documentElement.classList.toggle('dark', isDark);
+        const iconMoon = document.getElementById('iconMoon');
+        const iconSun = document.getElementById('iconSun');
+        if (iconMoon && iconSun) {
+          iconMoon.classList.toggle('hidden', isDark);
+          iconSun.classList.toggle('hidden', !isDark);
+        }
+      }
+      applyDarkMode();
+      const btnDark = document.getElementById('btnToggleDarkMode');
+      if (btnDark) {
+        btnDark.addEventListener('click', () => {
+          config.darkMode = !config.darkMode;
+          saveState();
+          applyDarkMode();
+          showToast(config.darkMode ? 'تم تفعيل الوضع الليلي 🌙' : 'تم تفعيل الوضع النهاري ☀️');
+        });
+      }
+
+      // Responsive Tab Navigation (Bottom Bar on Mobile + Pill Bar on Desktop)
+      let activeTab = window.innerWidth < 768 ? 'punch' : 'all';
+      function applyActiveTab(tabName) {
+        activeTab = tabName;
+        document.querySelectorAll('[data-tab-panel]').forEach((panel) => {
+          const group = panel.getAttribute('data-tab-panel');
+          const shouldShow = tabName === 'all' || group === tabName;
+          panel.classList.toggle('hidden', !shouldShow);
+        });
+        document.querySelectorAll('[data-tab-target]').forEach((btn) => {
+          const isMatch = btn.getAttribute('data-tab-target') === tabName;
+          btn.classList.toggle('tab-active', isMatch);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      applyActiveTab(activeTab);
+      document.querySelectorAll('[data-tab-target]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyActiveTab(btn.getAttribute('data-tab-target'));
+        });
       });
+      const btnBottomSettings = document.getElementById('btnBottomSettings');
+      if (btnBottomSettings) {
+        btnBottomSettings.addEventListener('click', () => {
+          document.getElementById('btnOpenSettings').click();
+        });
+      }
 
       document.getElementById('filterMonth').addEventListener('change', renderTableAndKPIs);
       document.getElementById('btnClearMonthFilter').addEventListener('click', () => {
