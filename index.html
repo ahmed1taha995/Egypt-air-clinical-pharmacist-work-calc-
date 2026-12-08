@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>بصمة وحاسبة شفتات الصيادلة — مستشفى مصر للطيران</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -20,11 +19,19 @@
       text-align: center;
     }
     @keyframes pulseRing {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.4); }
-      50% { box-shadow: 0 0 0 12px rgba(14, 165, 233, 0); }
+      0% { transform: scale(1); opacity: 0.55; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
     }
-    .fingerprint-pulse {
-      animation: pulseRing 2s infinite;
+    .fingerprint-pulse::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 3px solid #00A8E8;
+      pointer-events: none;
+      animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+      will-change: transform, opacity;
     }
     @media print {
       header button, #punchHeroSection, #manualEntrySection, #actionsBarSection, .no-print {
@@ -186,6 +193,7 @@
             <option value="morning_only">قفل إجباري بعد 6 ساعات صباحي فقط</option>
             <option value="evening_short">قفل إجباري بعد نص عيادة (بدون نايت)</option>
             <option value="evening_full">قفل إجباري عند 8:00 م — عيادة كاملة بدون نايت</option>
+            <option value="night_end">قفل إجباري بعد النايت (الساعة 8:00 ص)</option>
           </select>
         </div>
 
@@ -240,6 +248,30 @@
           <button id="btnOpenForgotCheckout" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer shrink-0">
             تحديد وقت الانصراف
           </button>
+        </div>
+
+        <!-- Night Shift Refresh-Fingerprint (12:00 AM) Alert Banner -->
+        <div id="nightCheckinBanner" class="hidden p-4 rounded-2xl border-2 border-purple-500 bg-purple-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-extrabold text-purple-950">تذكير البصمة التنشيطية (شفت النايت)</div>
+            <div id="nightCheckinBannerDesc" class="text-xs text-purple-800 mt-0.5">عدّت الساعة 12:00 صباحاً — لا تنسَ عمل البصمة التنشيطية لإثبات الحضور.</div>
+          </div>
+          <button id="btnConfirmNightCheckin" type="button" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold cursor-pointer shrink-0">
+            تمت البصمة التنشيطية ✓
+          </button>
+        </div>
+
+        <!-- Night Check-In Reminder Controls -->
+        <div id="nightReminderControls" class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl border border-indigo-200 bg-indigo-50/60">
+          <span id="nightCheckinStatusLabel" class="text-xs font-bold text-indigo-900">تذكير البصمة التنشيطية للنايت: الساعة 12:00 صباحاً</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnEnableNotifications" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold cursor-pointer">
+              تفعيل كل الإشعارات 🔔
+            </button>
+            <button id="btnDownloadNightAlarm" type="button" class="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold cursor-pointer">
+              إضافة منبّه 12 ص للتقويم
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -631,6 +663,10 @@
             <label for="cfgEveningFull" class="block text-xs font-bold text-slate-700 mb-1">عيادات مسائية (3 – 8 م)</label>
             <input id="cfgEveningFull" type="number" min="1" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold" />
           </div>
+          <div class="col-span-2">
+            <label for="cfgNightCheckinTime" class="block text-xs font-bold text-slate-700 mb-1">موعد تذكير البصمة التنشيطية في النايت</label>
+            <input id="cfgNightCheckinTime" type="time" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold" />
+          </div>
         </div>
         <p class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200">
           جميع الأسعار صافية وخالصة الضرائب: العادي 90 ج/س (الصباحي ≥ 6 س = 720 ج)، الماجستير 115 ج/س (الصباحي ≥ 6 س = 920 ج)، العيادات المسائية 270 / 540 ج، الليلي بالساعة.
@@ -714,6 +750,35 @@
     </div>
   </div>
 
+  <!-- Interactive Night Refresh-Fingerprint Alarm Modal -->
+  <div id="interactiveAlarmModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-5 border-2 border-purple-500">
+      <div class="relative mx-auto w-24 h-24 rounded-full bg-purple-100 flex items-center justify-center fingerprint-pulse">
+        <svg class="w-14 h-14 text-purple-700" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
+        </svg>
+      </div>
+      <div>
+        <span id="alarmModeBadge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-purple-100 text-purple-800 mb-2">منبّه شفت النايت</span>
+        <h3 class="text-xl font-extrabold text-slate-900">حان وقت البصمة التنشيطية!</h3>
+        <p id="alarmModalDesc" class="text-xs sm:text-sm text-slate-600 mt-1">قم بعمل البصمة التنشيطية في الجهاز لإثبات الحضور، ثم اضغط تأكيد لإيقاف التنبيه.</p>
+      </div>
+      <div class="space-y-2.5">
+        <button id="btnAlarmConfirmDone" type="button" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition cursor-pointer">
+          تمت البصمة التنشيطية ✓
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnAlarmSnooze" type="button" class="py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs transition cursor-pointer">
+            غفوة 10 دقائق ⏰
+          </button>
+          <button id="btnAlarmMute" type="button" class="py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
+            كتم الصوت 🔇
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="hidden fixed bottom-5 left-5 z-50 bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-xl shadow-lg"></div>
 
@@ -727,6 +792,7 @@
       userName: '',
       makeupLateMorning: false,
       autoStopPlan: 'ask',
+      nightCheckinTime: '00:00',
       normalRate: 90,
       mastersRate: 115,
       morningThreshold: 6,
@@ -745,6 +811,10 @@
       try {
         const savedCfg = localStorage.getItem(STORAGE_KEY_CONFIG);
         if (savedCfg) config = { ...DEFAULT_CONFIG, ...JSON.parse(savedCfg) };
+        if (!config.nightCheckinMigratedToMidnight && config.nightCheckinTime === '23:00') {
+          config.nightCheckinTime = '00:00';
+          config.nightCheckinMigratedToMidnight = true;
+        }
       } catch (e) {}
       try {
         const savedEntries = localStorage.getItem(STORAGE_KEY_ENTRIES);
@@ -932,6 +1002,11 @@
       const t15 = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate(), 15, 0, 0).getTime();
       const t1730 = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate(), 17, 30, 0).getTime();
       const t20 = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate(), 20, 0, 0).getTime();
+      // Next 08:00 AM after startMs (same day if started 00:00-07:59, next day if started >= 08:00)
+      const t08Same = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate(), 8, 0, 0).getTime();
+      const tNext08 = startMs < t08Same
+        ? t08Same
+        : new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate() + 1, 8, 0, 0).getTime();
 
       if (config.makeupLateMorning && startMs > t09 && startMs < t15) {
         const mEnd = startMs + config.morningThreshold * 3600000;
@@ -940,21 +1015,199 @@
         const list = [
           { key: 'morning_end', time: mEnd, title: `اكتملت 6 ساعات صباحي (${fmtClock(mEnd)})`, desc: 'هل أنت مستمر في العيادة المسائية؟ (لو لا هيقفل 6 ساعات فقط)' },
           { key: 'evening_half', time: eHalf, title: `انتهت نص العيادة المسائية (${fmtClock(eHalf)})`, desc: `هل أنت مستمر حتى نهاية العيادة (${fmtClock(eEnd)})؟` },
-          { key: 'evening_end', time: eEnd, title: `انتهت العيادة المسائية (${fmtClock(eEnd)})`, desc: 'هل أنت مستمر في الشفت الليلي (ويبدأ الليلي من 8 م)؟' }
+          { key: 'evening_end', time: eEnd, title: `انتهت العيادة المسائية (${fmtClock(eEnd)})`, desc: 'هل أنت مستمر في الشفت الليلي (ويبدأ الليلي من 8 م)؟' },
+          { key: 'night_end', time: tNext08, title: 'انتهى الشفت الليلي (8:00 ص)', desc: 'هل أنت مكمل صباحي؟ (لو نعم هيقفل النايت ويبدأ يوم جديد من 8:00 ص إجباري)' }
         ];
-        return { list, mEnd, eHalf, t20: eEnd };
+        return { list, mEnd, eHalf, t20: eEnd, tNext08 };
       }
 
       return {
         list: [
           { key: 'morning_end', time: t15, title: 'انتهى الشفت الصباحي (3:00 م)', desc: 'هل أنت مستمر في العيادات المسائية؟' },
           { key: 'evening_half', time: t1730, title: 'انتهت الفترة الأولى للعيادات (5:30 م)', desc: 'هل أنت مستمر حتى الساعة 8:00 م؟' },
-          { key: 'evening_end', time: t20, title: 'انتهت العيادات المسائية (8:00 م)', desc: 'هل أنت مستمر في الشفت الليلي (حتى 8 ص)؟' }
+          { key: 'evening_end', time: t20, title: 'انتهت العيادات المسائية (8:00 م)', desc: 'هل أنت مستمر في الشفت الليلي (حتى 8 ص)؟' },
+          { key: 'night_end', time: tNext08, title: 'انتهى الشفت الليلي (8:00 ص)', desc: 'هل أنت مكمل صباحي؟ (لو نعم هيقفل النايت ويبدأ يوم جديد من 8:00 ص إجباري)' }
         ],
         mEnd: t15,
         eHalf: t1730,
-        t20
+        t20,
+        tNext08
       };
+    }
+
+    function playAlertChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        [880, 1175].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.18, ctx.currentTime + idx * 0.22);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.22 + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.22);
+          osc.stop(ctx.currentTime + idx * 0.22 + 0.2);
+        });
+      } catch (e) {}
+    }
+
+    function playSuccessTone() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.16, ctx.currentTime + idx * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.12 + 0.16);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.12);
+          osc.stop(ctx.currentTime + idx * 0.12 + 0.18);
+        });
+      } catch (e) {}
+    }
+
+    let alarmRingInterval = null;
+    let alarmSnoozeTimeout = null;
+
+    function stopAlarmSound() {
+      clearInterval(alarmRingInterval);
+      alarmRingInterval = null;
+    }
+
+    function formatCheckinTimeAr(timeStr) {
+      const [rawH, rawM] = (timeStr || '00:00').split(':').map(Number);
+      const h = Number.isFinite(rawH) ? rawH : 0;
+      const m = Number.isFinite(rawM) ? rawM : 0;
+      const period = h < 12 ? 'صباحاً' : 'مساءً';
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+    }
+
+    function openInteractiveAlarm() {
+      clearTimeout(alarmSnoozeTimeout);
+      const modal = document.getElementById('interactiveAlarmModal');
+      const badge = document.getElementById('alarmModeBadge');
+      const desc = document.getElementById('alarmModalDesc');
+      const snoozeBtn = document.getElementById('btnAlarmSnooze');
+      const timeLabel = formatCheckinTimeAr(config.nightCheckinTime || '00:00');
+
+      badge.textContent = `منبّه شفت النايت (${timeLabel})`;
+      desc.textContent = `عدّت الساعة ${timeLabel} — قم بعمل البصمة التنشيطية في الجهاز ثم اضغط تأكيد.`;
+      snoozeBtn.textContent = 'غفوة 10 دقائق ⏰';
+
+      modal.classList.remove('hidden');
+      stopAlarmSound();
+      sendBrowserNotification('حان وقت البصمة التنشيطية 🔔', 'قم بعمل البصمة التنشيطية لإثبات حضور شفت النايت.');
+      alarmRingInterval = setInterval(() => {
+        playAlertChime();
+        try { if ('vibrate' in navigator) navigator.vibrate([220, 100, 220]); } catch (e) {}
+      }, 3800);
+    }
+
+    function sendBrowserNotification(title, body) {
+      try {
+        if ('vibrate' in navigator) navigator.vibrate([250, 120, 250]);
+      } catch (e) {}
+      playAlertChime();
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+            navigator.serviceWorker.ready.then((reg) => {
+              if (reg && reg.showNotification) reg.showNotification(title, { body, tag: 'night-checkin', renotify: true });
+              else new Notification(title, { body });
+            }).catch(() => new Notification(title, { body }));
+          } else {
+            new Notification(title, { body });
+          }
+        } catch (e) {}
+      }
+    }
+
+    function checkNightRefreshCheckin(nowMs) {
+      const banner = document.getElementById('nightCheckinBanner');
+      const controls = document.getElementById('nightReminderControls');
+      const statusLbl = document.getElementById('nightCheckinStatusLabel');
+      const timeLabel = formatCheckinTimeAr(config.nightCheckinTime || '00:00');
+      if (!activePunch) {
+        if (banner) banner.classList.add('hidden');
+        if (statusLbl) statusLbl.textContent = `تذكير البصمة التنشيطية للنايت: الساعة ${timeLabel}`;
+        return;
+      }
+
+      const start = new Date(activePunch.startMs);
+      const [rawH, rawM] = (config.nightCheckinTime || '00:00').split(':').map(Number);
+      const rh = Number.isFinite(rawH) ? rawH : 0;
+      const rm = Number.isFinite(rawM) ? rawM : 0;
+      const nightAnchorDay = start.getHours() < 8
+        ? new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1)
+        : new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      const reminderDayOffset = rh < 8 ? 1 : 0;
+      const tReminder = new Date(nightAnchorDay.getFullYear(), nightAnchorDay.getMonth(), nightAnchorDay.getDate() + reminderDayOffset, rh, rm, 0).getTime();
+      const tNext08 = new Date(nightAnchorDay.getFullYear(), nightAnchorDay.getMonth(), nightAnchorDay.getDate() + 1, 8, 0, 0).getTime();
+
+      if (controls) controls.classList.remove('hidden');
+      if (statusLbl) {
+        statusLbl.textContent = activePunch.nightCheckinDone
+          ? `تمت البصمة التنشيطية للنايت ✓ (${activePunch.nightCheckinTimeStr || ''})`
+          : `تذكير البصمة التنشيطية للنايت: الساعة ${timeLabel}`;
+      }
+
+      // Trigger alert ONLY during Night Shift window (from reminder time until 08:00 AM) if not confirmed yet
+      const shouldAlert = !activePunch.nightCheckinDone && nowMs >= tReminder && nowMs < tNext08;
+      if (shouldAlert) {
+        document.getElementById('nightCheckinBannerDesc').textContent = `عدّت الساعة ${timeLabel} — لا تنسَ عمل البصمة التنشيطية لإثبات حضور شفت النايت.`;
+        banner.classList.remove('hidden');
+        if (!activePunch.nightCheckinNotified) {
+          activePunch.nightCheckinNotified = true;
+          saveState();
+          openInteractiveAlarm();
+        }
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function downloadNightAlarmICS() {
+      const now = new Date();
+      const [rawH, rawM] = (config.nightCheckinTime || '00:00').split(':').map(Number);
+      const rh = Number.isFinite(rawH) ? rawH : 0;
+      const rm = Number.isFinite(rawM) ? rawM : 0;
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), rh, rm, 0);
+      if (target.getTime() <= now.getTime()) target.setDate(target.getDate() + 1);
+      const pad = (n) => String(n).padStart(2, '0');
+      const dtStart = `${target.getFullYear()}${pad(target.getMonth()+1)}${pad(target.getDate())}T${pad(target.getHours())}${pad(target.getMinutes())}00`;
+      const endTarget = new Date(target.getTime() + 15 * 60000);
+      const dtEnd = `${endTarget.getFullYear()}${pad(endTarget.getMonth()+1)}${pad(endTarget.getDate())}T${pad(endTarget.getHours())}${pad(endTarget.getMinutes())}00`;
+
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//EgyptAir Pharmacy Shifts//AR',
+        'BEGIN:VEVENT',
+        `DTSTART:${dtStart}`,
+        `DTEND:${dtEnd}`,
+        'SUMMARY:البصمة التنشيطية — شفت النايت (مستشفى مصر للطيران)',
+        'DESCRIPTION:تذكير بعمل البصمة التنشيطية لإثبات الحضور في شفت النايت',
+        'BEGIN:VALARM',
+        'TRIGGER:PT0M',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:حان وقت البصمة التنشيطية للنايت',
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      downloadBlob(new Blob([ics], { type: 'text/calendar;charset=utf-8' }), 'night_checkin_11pm.ics');
+      showToast('تم تحميل تذكير التقويم — افتحه لحفظ المنبّه على موبايلك');
     }
 
     function checkShiftBoundaries(nowMs) {
@@ -965,18 +1218,27 @@
       // Mandatory Auto-Close enforcement
       if (plan === 'morning_only' && nowMs >= bInfo.mEnd && activePunch.startMs < bInfo.mEnd) {
         finishPunchAt(bInfo.mEnd, 'قفل تلقائي إجباري (6 ساعات صباحي فقط)');
+        sendBrowserNotification('تم قفل الشفت الصباحي تلقائياً ✓', 'اكتملت 6 ساعات وتم تسجيل اليوم في السجل.');
         return;
       }
       if (plan === 'evening_short' && nowMs >= bInfo.eHalf && activePunch.startMs < bInfo.eHalf) {
         finishPunchAt(bInfo.eHalf, 'قفل تلقائي إجباري (صباحي + نص عيادة)');
+        sendBrowserNotification('تم قفل الشفت تلقائياً ✓', 'انتهت نص العيادة المسائية وتم تسجيل اليوم.');
         return;
       }
       if (plan === 'evening_full' && nowMs >= bInfo.t20 && activePunch.startMs < bInfo.t20) {
-        finishPunchAt(bInfo.t20, 'قفل تلقائي إجباري (نهاية العيادة 8:00 م بدون نايت)');
+        finishPunchAt(bInfo.t20, 'قفل تلقائي إجباري (نهاية العيادة بدون نايت)');
+        sendBrowserNotification('تم قفل العيادة المسائية تلقائياً ✓', 'انتهت العيادة كاملة (بدون نايت) وتم حفظ اليوم.');
+        return;
+      }
+      if (plan === 'night_end' && nowMs >= bInfo.tNext08 && activePunch.startMs < bInfo.tNext08) {
+        finishPunchAt(bInfo.tNext08, 'قفل تلقائي إجباري (نهاية النايت 8:00 ص)');
+        sendBrowserNotification('تم قفل شفت النايت تلقائياً ✓', 'وصلت الساعة 8:00 ص وتم حفظ الشفت في السجل.');
         return;
       }
 
       const confirmed = activePunch.confirmedBoundaries || [];
+      const notified = activePunch.notifiedBoundaries || [];
       for (const b of bInfo.list) {
         if (activePunch.startMs < b.time && nowMs >= b.time && !confirmed.includes(b.key)) {
           const banner = document.getElementById('continueBanner');
@@ -985,6 +1247,11 @@
           document.getElementById('continueBannerTitle').textContent = b.title;
           document.getElementById('continueBannerDesc').textContent = b.desc;
           banner.classList.remove('hidden');
+          if (!notified.includes(b.key)) {
+            activePunch.notifiedBoundaries = [...notified, b.key];
+            saveState();
+            sendBrowserNotification(b.title, b.desc);
+          }
           return;
         }
       }
@@ -1032,6 +1299,7 @@
         document.getElementById('liveTotalHrs').textContent = '0.0 ساعة';
         document.getElementById('continueBanner').classList.add('hidden');
         document.getElementById('forgotPunchBanner').classList.add('hidden');
+        checkNightRefreshCheckin(Date.now());
         return;
       }
 
@@ -1071,8 +1339,21 @@
       document.getElementById('liveTotalHrs').textContent = `${split.totalHours.toFixed(1)} ساعة`;
 
       checkShiftBoundaries(nowMs);
+      // Notify the moment 6 morning hours are completed (full 8h day pay secured!)
+      if (split.hasMorning && split.morningHours >= config.morningThreshold - 0.001 && !activePunch.morning6hNotified) {
+        activePunch.morning6hNotified = true;
+        saveState();
+        sendBrowserNotification('تم إكمال 6 ساعات صباحي ✓', `اتحسبلك الآن أجر الشفت الصباحي الكامل (${formatMoney(split.morningPay)}).`);
+      }
+
       const isOver24h = elapsedMs >= 24 * 3600000;
       document.getElementById('forgotPunchBanner').classList.toggle('hidden', !isOver24h);
+      if (isOver24h && !activePunch.forgotNotified) {
+        activePunch.forgotNotified = true;
+        saveState();
+        sendBrowserNotification('تنبيه: نسيت بصمة الانصراف!', 'البصمة مفتوحة لأكثر من 24 ساعة — افتح التطبيق لتحديد وقت انصرافك الفعلي.');
+      }
+      checkNightRefreshCheckin(nowMs);
     }
 
     function startTicker() {
@@ -1159,7 +1440,7 @@
       const result = mergeOrAddEntry({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         date: dateStr,
-        notes: customNote || 'بصمة حضور وانصراف',
+        notes: [customNote || 'بصمة حضور وانصراف', activePunch.nightCheckinDone ? `بصمة تنشيطية ${activePunch.nightCheckinTimeStr || ''}` : ''].filter(Boolean).join(' | '),
         ...split
       });
 
@@ -1727,7 +2008,7 @@
         'ملاحظات': ''
       });
 
-      if (typeof XLSX !== 'undefined') {
+      function writeExcelNow() {
         const ws = XLSX.utils.json_to_sheet(rows);
         const wb = XLSX.utils.book_new();
         wb.Workbook = { Views: [{ RTL: true }] };
@@ -1737,11 +2018,24 @@
         const monthTag = range ? `${range.startDate}_الى_${range.endDate}` : 'الكل';
         XLSX.writeFile(wb, `مرتب_صيدلية_مصر_للطيران_${monthTag}.xlsx`);
         showToast('تم تصدير ملف Excel بنجاح');
+      }
+
+      if (typeof XLSX !== 'undefined') {
+        writeExcelNow();
       } else {
-        const headers = Object.keys(rows[0]);
-        const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(','))].join('\n');
-        downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), 'egyptair_shifts.csv');
-        showToast('تم تصدير ملف CSV بنجاح');
+        showToast('جاري تجهيز ملف Excel...');
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+        sc.onload = () => {
+          if (typeof XLSX !== 'undefined') writeExcelNow();
+        };
+        sc.onerror = () => {
+          const headers = Object.keys(rows[0]);
+          const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(','))].join('\n');
+          downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), 'egyptair_shifts.csv');
+          showToast('تم تصدير ملف CSV بنجاح (بدون إنترنت)');
+        };
+        document.head.appendChild(sc);
       }
     }
 
@@ -1923,11 +2217,66 @@
             ask: 'الوضع اليدوي: هيسألك هل أنت مستمر عند نهاية كل شفت',
             morning_only: 'تم ضبط القفل الإجباري بعد 6 ساعات صباحي فقط',
             evening_short: 'تم ضبط القفل الإجباري بعد نص العيادة المسائية',
-            evening_full: 'تم ضبط القفل الإجباري الساعة 8:00 م (بدون نايت)'
+            evening_full: 'تم ضبط القفل الإجباري بعد العيادة كاملة (بدون نايت)',
+            night_end: 'تم ضبط القفل الإجباري بعد النايت (الساعة 8:00 ص)'
           };
           showToast(msgs[config.autoStopPlan] || 'تم حفظ إعداد القفل التلقائي');
         });
       }
+
+      // Night check-in buttons
+      document.getElementById('btnAlarmConfirmDone').addEventListener('click', () => {
+        stopAlarmSound();
+        clearTimeout(alarmSnoozeTimeout);
+        document.getElementById('interactiveAlarmModal').classList.add('hidden');
+        playSuccessTone();
+        document.getElementById('btnConfirmNightCheckin').click();
+      });
+
+      document.getElementById('btnAlarmSnooze').addEventListener('click', () => {
+        stopAlarmSound();
+        document.getElementById('interactiveAlarmModal').classList.add('hidden');
+        showToast('تمت الغفوة — هيذكّرك تاني بعد 10 دقائق ⏰');
+        clearTimeout(alarmSnoozeTimeout);
+        alarmSnoozeTimeout = setTimeout(() => {
+          if (activePunch && !activePunch.nightCheckinDone) {
+            openInteractiveAlarm();
+          }
+        }, 10 * 60 * 1000);
+      });
+
+      document.getElementById('btnAlarmMute').addEventListener('click', () => {
+        stopAlarmSound();
+        document.getElementById('interactiveAlarmModal').classList.add('hidden');
+        showToast('تم كتم الصوت — التذكير لسه ظاهرلك في الصفحة لحد ما تبصم');
+      });
+
+      document.getElementById('btnConfirmNightCheckin').addEventListener('click', () => {
+        if (!activePunch) return;
+        const now = new Date();
+        activePunch.nightCheckinDone = true;
+        activePunch.nightCheckinTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        saveState();
+        renderPunchUI();
+        showToast(`تم تسجيل البصمة التنشيطية (${activePunch.nightCheckinTimeStr}) ✓`);
+      });
+
+      document.getElementById('btnEnableNotifications').addEventListener('click', () => {
+        if (typeof Notification === 'undefined') {
+          showToast('المتصفح لا يدعم الإشعارات — استخدم زر منبّه التقويم');
+          return;
+        }
+        Notification.requestPermission().then((perm) => {
+          if (perm === 'granted') {
+            showToast('تم تفعيل إشعارات جميع الشفتات والبصمة التنشيطية بنجاح ✓');
+            playAlertChime();
+          } else {
+            showToast('لم يتم السماح بالإشعارات — يمكنك استخدام منبّه التقويم');
+          }
+        });
+      });
+
+      document.getElementById('btnDownloadNightAlarm').addEventListener('click', downloadNightAlarmICS);
 
       // Fingerprint punch
       document.getElementById('btnFingerprintPunch').addEventListener('click', handleFingerprintTap);
@@ -1961,13 +2310,25 @@
       document.getElementById('btnContinueYes').addEventListener('click', () => {
         const banner = document.getElementById('continueBanner');
         const key = banner.dataset.boundaryKey;
-        if (activePunch && key) {
-          activePunch.confirmedBoundaries = activePunch.confirmedBoundaries || [];
-          activePunch.confirmedBoundaries.push(key);
+        const bTime = Number(banner.dataset.boundaryTime);
+        if (!activePunch || !key) return;
+
+        if (key === 'night_end' && bTime) {
+          // Close completed night shift at exact 08:00 AM and immediately start new morning shift from 08:00 AM sharp
+          finishPunchAt(bTime, 'نهاية النايت (مكمل صباحي من 8:00 ص)');
+          activePunch = { startMs: bTime, degree: config.degree, confirmedBoundaries: [] };
           saveState();
+          startTicker();
           renderPunchUI();
-          showToast('تم تأكيد الاستمرار — جاري حساب الشفت التالي');
+          showToast('تم حفظ النايت وفتح شفت صباحي جديد إجباري من الساعة 8:00 ص');
+          return;
         }
+
+        activePunch.confirmedBoundaries = activePunch.confirmedBoundaries || [];
+        activePunch.confirmedBoundaries.push(key);
+        saveState();
+        renderPunchUI();
+        showToast('تم تأكيد الاستمرار — جاري حساب الشفت التالي');
       });
       document.getElementById('btnContinueNo').addEventListener('click', () => {
         const banner = document.getElementById('continueBanner');
@@ -2112,6 +2473,7 @@
         document.getElementById('cfgMorningFullHours').value = config.morningFullHours;
         document.getElementById('cfgEveningShort').value = config.eveningShortPay;
         document.getElementById('cfgEveningFull').value = config.eveningFullPay;
+        document.getElementById('cfgNightCheckinTime').value = config.nightCheckinTime || '00:00';
         document.getElementById('settingsModal').classList.remove('hidden');
       });
       document.getElementById('btnCloseSettings').addEventListener('click', () => {
@@ -2125,6 +2487,7 @@
         document.getElementById('cfgMorningFullHours').value = config.morningFullHours;
         document.getElementById('cfgEveningShort').value = config.eveningShortPay;
         document.getElementById('cfgEveningFull').value = config.eveningFullPay;
+        document.getElementById('cfgNightCheckinTime').value = config.nightCheckinTime || '00:00';
       });
       document.getElementById('btnSaveSettings').addEventListener('click', () => {
         config.normalRate = Number(document.getElementById('cfgNormalRate').value) || 90;
@@ -2133,6 +2496,7 @@
         config.morningFullHours = Number(document.getElementById('cfgMorningFullHours').value) || 8;
         config.eveningShortPay = Number(document.getElementById('cfgEveningShort').value) || 270;
         config.eveningFullPay = Number(document.getElementById('cfgEveningFull').value) || 540;
+        config.nightCheckinTime = document.getElementById('cfgNightCheckinTime').value || '00:00';
         saveState();
         syncDegreeButtons();
         updateFormPreview();
