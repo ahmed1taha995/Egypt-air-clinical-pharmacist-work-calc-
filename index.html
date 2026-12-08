@@ -232,7 +232,7 @@
           <span id="kpiMorningHours" class="text-xs font-semibold text-slate-500">0 ساعة</span>
         </div>
         <div id="kpiMorningPay" class="text-2xl font-extrabold text-slate-900">0 ج.م</div>
-        <p class="text-xs text-slate-500 mt-1">أكتر من 6 س = أجر 8 ساعات</p>
+        <p class="text-xs text-slate-500 mt-1">6 ساعات فأكثر = أجر 8 ساعات</p>
       </div>
 
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
@@ -312,7 +312,7 @@
                 </div>
               </div>
               <div id="morningRuleBadge" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800">
-                7.0 ساعات (أكتر من 6 س ← يحسب 8 ساعات)
+                7.0 ساعات (6 ساعات فأكثر ← يحسب 8 ساعات)
               </div>
             </div>
           </div>
@@ -603,7 +603,7 @@
           </div>
         </div>
         <p class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200">
-          جميع الأسعار صافية وخالصة الضرائب: العادي 90 ج/س (الصباحي &gt; 6 س = 720 ج)، الماجستير 115 ج/س (الصباحي &gt; 6 س = 920 ج)، العيادات المسائية 270 / 540 ج، الليلي بالساعة.
+          جميع الأسعار صافية وخالصة الضرائب: العادي 90 ج/س (الصباحي ≥ 6 س = 720 ج)، الماجستير 115 ج/س (الصباحي ≥ 6 س = 920 ج)، العيادات المسائية 270 / 540 ج، الليلي بالساعة.
         </p>
       </div>
       <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
@@ -806,7 +806,7 @@
       const hasMorning = morningHours > 0.01;
       let morningPay = 0;
       if (hasMorning) {
-        if (morningHours > config.morningThreshold) {
+        if (morningHours >= config.morningThreshold - 0.001) {
           morningPay = config.morningFullHours * rate;
         } else {
           morningPay = Math.round(morningHours * rate * 100) / 100;
@@ -974,7 +974,7 @@
         const morningHours = (ex.morningHours || 0) + (newItem.morningHours || 0);
         let morningPay = 0;
         if (hasMorning) {
-          morningPay = morningHours > config.morningThreshold
+          morningPay = morningHours >= config.morningThreshold - 0.001
             ? config.morningFullHours * rate
             : Math.round(morningHours * rate * 100) / 100;
         }
@@ -1087,7 +1087,7 @@
         const ms = document.getElementById('morningStart').value;
         const me = document.getElementById('morningEnd').value;
         morningHours = calcHours(ms, me, false);
-        morningPay = morningHours > config.morningThreshold
+        morningPay = morningHours >= config.morningThreshold - 0.001
           ? config.morningFullHours * rate
           : Math.round(morningHours * rate * 100) / 100;
       }
@@ -1161,9 +1161,9 @@
       const res = computeCurrentForm();
 
       const mBadge = document.getElementById('morningRuleBadge');
-      if (res.morningHours > config.morningThreshold) {
+      if (res.morningHours >= config.morningThreshold - 0.001) {
         mBadge.className = 'text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800';
-        mBadge.textContent = `${res.morningHours.toFixed(1)} س (أكتر من ${config.morningThreshold} س ← يحسب ${config.morningFullHours} س × ${res.rate})`;
+        mBadge.textContent = `${res.morningHours.toFixed(1)} س (${config.morningThreshold} س فأكثر ← يحسب ${config.morningFullHours} س × ${res.rate})`;
       } else {
         mBadge.className = 'text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-800';
         mBadge.textContent = `${res.morningHours.toFixed(1)} س × ${res.rate} ج.م`;
