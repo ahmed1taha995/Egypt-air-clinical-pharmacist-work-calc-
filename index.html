@@ -643,7 +643,7 @@
           <input id="chkAutoDriveSync" type="checkbox" class="w-4 h-4 accent-emerald-600 cursor-pointer" />
         </label>
         <div id="driveSyncStatus" class="text-xs font-bold text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
-          جاهز للمزامنة — احفظ الـ Client ID ثم اضغط رفع أو استعادة.
+          جاهز للمزامنة المباشرة — اضغط «رفع نسخة الآن على Drive» أو «استعادة» فوراً.
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button id="btnDriveUpload" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold cursor-pointer">
@@ -1856,6 +1856,7 @@
 
     const STORAGE_KEY_DRIVE_CID = 'egyptair_pharma_drive_cid_v1';
     const STORAGE_KEY_AUTO_SYNC = 'egyptair_pharma_drive_autosync_v1';
+    const DEFAULT_DRIVE_CLIENT_ID = '821885301710-vhiquohel58rqkc6eiphnfusjr6ki2er.apps.googleusercontent.com';
     const DRIVE_BACKUP_FILENAME = 'egyptair_pharmacy_shifts_backup.json';
     let driveAccessToken = null;
 
@@ -1869,8 +1870,11 @@
     }
 
     function requestDriveToken(callback) {
-      let cid = '';
-      try { cid = (localStorage.getItem(STORAGE_KEY_DRIVE_CID) || '').trim(); } catch (e) {}
+      let cid = DEFAULT_DRIVE_CLIENT_ID;
+      try {
+        const saved = (localStorage.getItem(STORAGE_KEY_DRIVE_CID) || '').trim();
+        if (saved) cid = saved;
+      } catch (e) {}
       if (!cid) {
         setDriveStatus('احفظ Google Client ID أولاً قبل المزامنة.', true);
         return;
@@ -1933,8 +1937,11 @@
     }
 
     window._triggerAutoDriveSync = function() {
-      let enabled = false;
-      try { enabled = localStorage.getItem(STORAGE_KEY_AUTO_SYNC) === '1'; } catch (e) {}
+      let enabled = true;
+      try {
+        const v = localStorage.getItem(STORAGE_KEY_AUTO_SYNC);
+        if (v !== null) enabled = v === '1';
+      } catch (e) {}
       if (enabled && driveAccessToken) {
         performDriveUpload(driveAccessToken, true);
       }
@@ -1975,8 +1982,9 @@
       document.getElementById('btnOpenDriveSync').addEventListener('click', () => {
         document.getElementById('driveCurrentOrigin').textContent = window.location.origin || 'https://your-site.vercel.app';
         try {
-          document.getElementById('driveClientIdInput').value = localStorage.getItem(STORAGE_KEY_DRIVE_CID) || '';
-          document.getElementById('chkAutoDriveSync').checked = localStorage.getItem(STORAGE_KEY_AUTO_SYNC) === '1';
+          document.getElementById('driveClientIdInput').value = localStorage.getItem(STORAGE_KEY_DRIVE_CID) || DEFAULT_DRIVE_CLIENT_ID;
+          const autoVal = localStorage.getItem(STORAGE_KEY_AUTO_SYNC);
+          document.getElementById('chkAutoDriveSync').checked = autoVal === null ? true : autoVal === '1';
         } catch (e) {}
         document.getElementById('driveSyncModal').classList.remove('hidden');
       });
