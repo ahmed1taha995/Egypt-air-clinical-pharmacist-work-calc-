@@ -13,7 +13,42 @@
       font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
       background-color: #f1f5f9;
       color: #0f172a;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
+    /* Smooth Dark Mode Theme */
+    html.dark body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+    }
+    html.dark header {
+      background-color: #0c4a6e !important;
+      border-bottom: 1px solid #1e293b;
+    }
+    html.dark .bg-white { background-color: #111827 !important; }
+    html.dark .bg-slate-50, html.dark .bg-slate-50\/80, html.dark .bg-slate-100, html.dark .bg-slate-100\/80 { background-color: #1e293b !important; }
+    html.dark .bg-sky-50, html.dark .bg-sky-50\/70, html.dark .bg-sky-50\/30 { background-color: rgba(14, 165, 233, 0.14) !important; }
+    html.dark .bg-amber-50, html.dark .bg-amber-50\/70, html.dark .bg-amber-50\/30, html.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.15) !important; }
+    html.dark .bg-indigo-50, html.dark .bg-indigo-50\/60, html.dark .bg-indigo-50\/70, html.dark .bg-indigo-50\/30 { background-color: rgba(99, 102, 241, 0.16) !important; }
+    html.dark .bg-emerald-50, html.dark .bg-emerald-50\/70, html.dark .bg-emerald-50\/40, html.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.15) !important; }
+    html.dark .bg-purple-50, html.dark .bg-purple-100 { background-color: rgba(168, 85, 247, 0.18) !important; }
+    html.dark .bg-rose-50 { background-color: rgba(244, 63, 94, 0.15) !important; }
+    html.dark .border-slate-100, html.dark .border-slate-200, html.dark .border-slate-300 { border-color: #1f2937 !important; }
+    html.dark .border-sky-200, html.dark .border-indigo-200, html.dark .border-amber-200, html.dark .border-emerald-200 { border-color: #334155 !important; }
+    html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1f2937 !important; }
+    html.dark .text-slate-900, html.dark .text-slate-800 { color: #f8fafc !important; }
+    html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; }
+    html.dark .text-slate-500, html.dark .text-slate-400 { color: #94a3b8 !important; }
+    html.dark .text-sky-900, html.dark .text-sky-800, html.dark .text-sky-700 { color: #7dd3fc !important; }
+    html.dark .text-amber-900, html.dark .text-amber-800, html.dark .text-amber-700 { color: #fcd34d !important; }
+    html.dark .text-indigo-900, html.dark .text-indigo-800, html.dark .text-indigo-700 { color: #a5b4fc !important; }
+    html.dark .text-purple-950, html.dark .text-purple-900, html.dark .text-purple-800 { color: #d8b4fe !important; }
+    html.dark .text-emerald-900, html.dark .text-emerald-800, html.dark .text-emerald-700 { color: #6ee7b7 !important; }
+    html.dark input, html.dark select, html.dark textarea {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    html.dark #ringTrackCircle { stroke: #1e293b !important; }
     input[type="time"], input[type="date"], input[type="month"], select {
       direction: ltr;
       text-align: center;
@@ -89,6 +124,14 @@
           </svg>
           مزامنة Drive
         </button>
+        <button id="btnToggleDarkMode" type="button" title="تبديل الوضع الليلي والنهاري" class="p-2 rounded-xl bg-[#0B2545]/25 hover:bg-[#0B2545]/40 text-white transition cursor-pointer flex items-center justify-center" aria-label="تبديل الوضع الليلي والنهاري">
+          <svg id="iconMoon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+          <svg id="iconSun" class="w-4 h-4 hidden text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+        </button>
         <button id="btnOpenSettings" type="button" class="px-3 py-2 rounded-xl bg-[#0B2545]/25 hover:bg-[#0B2545]/40 text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -116,7 +159,7 @@
         <div class="relative w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center">
           <!-- Outer Ring -->
           <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
-            <circle cx="50" cy="50" r="46" fill="none" stroke="#e2e8f0" stroke-width="2.2" />
+            <circle id="ringTrackCircle" cx="50" cy="50" r="46" fill="none" stroke="#e2e8f0" stroke-width="2.2" />
             <circle id="ringProgress" cx="50" cy="50" r="46" fill="none" stroke="#00A8E8" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289" class="transition-all duration-500" />
           </svg>
 
@@ -793,6 +836,7 @@
       makeupLateMorning: false,
       autoStopPlan: 'ask',
       nightCheckinTime: '00:00',
+      darkMode: false,
       normalRate: 90,
       mastersRate: 115,
       morningThreshold: 6,
@@ -2435,6 +2479,28 @@
         if (typeof window._triggerAutoDriveSync === 'function') window._triggerAutoDriveSync();
         showToast('تم حذف السجل');
       });
+
+      // Light / Dark Mode Toggle & Persistence
+      function applyDarkMode() {
+        const isDark = Boolean(config.darkMode);
+        document.documentElement.classList.toggle('dark', isDark);
+        const iconMoon = document.getElementById('iconMoon');
+        const iconSun = document.getElementById('iconSun');
+        if (iconMoon && iconSun) {
+          iconMoon.classList.toggle('hidden', isDark);
+          iconSun.classList.toggle('hidden', !isDark);
+        }
+      }
+      applyDarkMode();
+      const btnDark = document.getElementById('btnToggleDarkMode');
+      if (btnDark) {
+        btnDark.addEventListener('click', () => {
+          config.darkMode = !config.darkMode;
+          saveState();
+          applyDarkMode();
+          showToast(config.darkMode ? 'تم تفعيل الوضع الليلي 🌙' : 'تم تفعيل الوضع النهاري ☀️');
+        });
+      }
 
       document.getElementById('filterMonth').addEventListener('change', renderTableAndKPIs);
       document.getElementById('btnClearMonthFilter').addEventListener('click', () => {
