@@ -178,6 +178,17 @@
           <input id="chkMakeupLate" type="checkbox" class="w-5 h-5 accent-[#00A8E8] rounded cursor-pointer shrink-0" />
         </label>
 
+        <!-- Mandatory Auto-Close Plan -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-2xl border border-slate-200 bg-slate-50">
+          <label for="selectAutoStopPlan" class="text-xs font-extrabold text-slate-700">الإغلاق التلقائي للشفت:</label>
+          <select id="selectAutoStopPlan" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="ask">يدوي (بسؤال هل أنت مستمر؟)</option>
+            <option value="morning_only">قفل إجباري بعد 6 ساعات صباحي فقط</option>
+            <option value="evening_short">قفل إجباري بعد نص عيادة (بدون نايت)</option>
+            <option value="evening_full">قفل إجباري عند 8:00 م — عيادة كاملة بدون نايت</option>
+          </select>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="p-3.5 rounded-2xl border border-sky-200 bg-sky-50/50">
             <div id="liveMorningTitle" class="text-xs font-bold text-sky-800">الصباحي (8ص – 3م)</div>
@@ -705,6 +716,7 @@
       degree: 'normal',
       userName: '',
       makeupLateMorning: false,
+      autoStopPlan: 'ask',
       normalRate: 90,
       mastersRate: 115,
       morningThreshold: 6,
@@ -899,22 +911,66 @@
       return `${h}:${m}:${s}`;
     }
 
+    function getDynamicBoundaries(startMs) {
+      const start = new Date(startMs);
+      const baseDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      const t09 = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate(), 9, 0, 0).getTime();
+      const t15 = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate(), 15, 0, 0).getTime();
+      const t1730 = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate(), 17, 30, 0).getTime();
+      const t20 = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate(), 20, 0, 0).getTime();
+
+      if (config.makeupLateMorning && startMs > t09 && startMs < t15) {
+        const mEnd = Math.min(startMs + config.morningThreshold * 3600000, t20);
+        const eHalf = Math.min(mEnd + 2.5 * 3600000, t20);
+        const list = [
+          { key: 'morning_end', time: mEnd, title: `اكتملت 6 ساعات صباحي (${fmtClock(mEnd)})`, desc: 'هل أنت مستمر في العيادة المسائية؟ (لو لا هيقفل 6 ساعات فقط)' }
+        ];
+        if (eHalf < t20 - 60000) {
+          list.push({ key: 'evening_half', time: eHalf, title: `انتهت نص العيادة المسائية (${fmtClock(eHalf)})`, desc: 'هل أنت مستمر حتى الساعة 8:00 م؟' });
+        }
+        if (mEnd < t20 - 60000) {
+          list.push({ key: 'evening_end', time: t20, title: 'انتهت العيادة المسائية (20:00)', desc: 'هل أنت مستمر في الشفت الليلي (حتى 8 ص)؟' });
+        }
+        return { list, mEnd, eHalf, t20 };
+      }
+
+      return {
+        list: [
+          { key: 'morning_end', time: t15, title: 'انتهى الشفت الصباحي (3:00 م)', desc: 'هل أنت مستمر في العيادات المسائية؟' },
+          { key: 'evening_half', time: t1730, title: 'انتهت الفترة الأولى للعيادات (5:30 م)', desc: 'هل أنت مستمر حتى الساعة 8:00 م؟' },
+          { key: 'evening_end', time: t20, title: 'انتهت العيادات المسائية (8:00 م)', desc: 'هل أنت مستمر في الشفت الليلي (حتى 8 ص)؟' }
+        ],
+        mEnd: t15,
+        eHalf: t1730,
+        t20
+      };
+    }
+
     function checkShiftBoundaries(nowMs) {
       if (!activePunch) return;
-      const start = new Date(activePunch.startMs);
-      const boundaries = [
-        { key: '15:00', hour: 15, min: 0, title: 'انتهى الشفت الصباحي (3:00 م)', desc: 'هل أنت مستمر في العيادات المسائية؟' },
-        { key: '17:30', hour: 17, min: 30, title: 'انتهت الفترة الأولى للعيادات (5:30 م)', desc: 'هل أنت مستمر حتى الساعة 8:00 م؟' },
-        { key: '20:00', hour: 20, min: 0, title: 'انتهت العيادات المسائية (8:00 م)', desc: 'هل أنت مستمر في الشفت الليلي (حتى 8 ص)؟' }
-      ];
+      const bInfo = getDynamicBoundaries(activePunch.startMs);
+      const plan = config.autoStopPlan || 'ask';
+
+      // Mandatory Auto-Close enforcement
+      if (plan === 'morning_only' && nowMs >= bInfo.mEnd && activePunch.startMs < bInfo.mEnd) {
+        finishPunchAt(bInfo.mEnd, 'قفل تلقائي إجباري (6 ساعات صباحي فقط)');
+        return;
+      }
+      if (plan === 'evening_short' && nowMs >= bInfo.eHalf && activePunch.startMs < bInfo.eHalf) {
+        finishPunchAt(bInfo.eHalf, 'قفل تلقائي إجباري (صباحي + نص عيادة)');
+        return;
+      }
+      if (plan === 'evening_full' && nowMs >= bInfo.t20 && activePunch.startMs < bInfo.t20) {
+        finishPunchAt(bInfo.t20, 'قفل تلقائي إجباري (نهاية العيادة 8:00 م بدون نايت)');
+        return;
+      }
 
       const confirmed = activePunch.confirmedBoundaries || [];
-      for (const b of boundaries) {
-        const bTime = new Date(start.getFullYear(), start.getMonth(), start.getDate(), b.hour, b.min, 0).getTime();
-        if (activePunch.startMs < bTime && nowMs >= bTime && !confirmed.includes(b.key)) {
+      for (const b of bInfo.list) {
+        if (activePunch.startMs < b.time && nowMs >= b.time && !confirmed.includes(b.key)) {
           const banner = document.getElementById('continueBanner');
           banner.dataset.boundaryKey = b.key;
-          banner.dataset.boundaryTime = String(bTime);
+          banner.dataset.boundaryTime = String(b.time);
           document.getElementById('continueBannerTitle').textContent = b.title;
           document.getElementById('continueBannerDesc').textContent = b.desc;
           banner.classList.remove('hidden');
@@ -1766,6 +1822,24 @@
           showToast(config.makeupLateMorning
             ? 'تم تفعيل تعويض التأخير — سيتم إكمال 6 ساعات صباحي ثم بدء العيادة المسائية'
             : 'تم الرجوع للمواعيد الثابتة (8ص–3م صباحي، 3م–8م عيادة)');
+        });
+      }
+
+      // Mandatory auto-stop selector
+      const selStop = document.getElementById('selectAutoStopPlan');
+      if (selStop) {
+        selStop.value = config.autoStopPlan || 'ask';
+        selStop.addEventListener('change', (e) => {
+          config.autoStopPlan = e.target.value;
+          saveState();
+          renderPunchUI();
+          const msgs = {
+            ask: 'الوضع اليدوي: هيسألك هل أنت مستمر عند نهاية كل شفت',
+            morning_only: 'تم ضبط القفل الإجباري بعد 6 ساعات صباحي فقط',
+            evening_short: 'تم ضبط القفل الإجباري بعد نص العيادة المسائية',
+            evening_full: 'تم ضبط القفل الإجباري الساعة 8:00 م (بدون نايت)'
+          };
+          showToast(msgs[config.autoStopPlan] || 'تم حفظ إعداد القفل التلقائي');
         });
       }
 
