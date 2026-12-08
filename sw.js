@@ -1,4 +1,4 @@
-const CACHE_NAME = 'egyptair-pharma-v4';
+const CACHE_NAME = 'egyptair-pharma-v6';
 const LOCAL_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 

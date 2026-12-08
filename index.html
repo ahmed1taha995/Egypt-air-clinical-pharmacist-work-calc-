@@ -169,19 +169,28 @@
           <span id="liveActiveBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">غير نشط</span>
         </div>
 
+        <!-- Late Arrival Make-Up Toggle -->
+        <label class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-sky-200 bg-sky-50/60 cursor-pointer select-none">
+          <div>
+            <div class="text-xs font-extrabold text-sky-900">تعويض التأخير لإكمال الـ 6 ساعات صباحي</div>
+            <div class="text-[11px] text-slate-600">لو جيت متأخر (بعد 9 ص)، يكمّللك 6 ساعات صباحي أولاً ثم يبدأ العيادة المسائية بعدها</div>
+          </div>
+          <input id="chkMakeupLate" type="checkbox" class="w-5 h-5 accent-[#00A8E8] rounded cursor-pointer shrink-0" />
+        </label>
+
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="p-3.5 rounded-2xl border border-sky-200 bg-sky-50/50">
-            <div class="text-xs font-bold text-sky-800">الصباحي (8ص – 3م)</div>
+            <div id="liveMorningTitle" class="text-xs font-bold text-sky-800">الصباحي (8ص – 3م)</div>
             <div id="liveMorningPay" class="text-lg font-extrabold text-slate-900 mt-1">0 ج.م</div>
             <div id="liveMorningHrs" class="text-xs text-slate-500">0.0 ساعة</div>
           </div>
           <div class="p-3.5 rounded-2xl border border-amber-200 bg-amber-50/50">
-            <div class="text-xs font-bold text-amber-800">الوسطي / عيادات (3م – 8م)</div>
+            <div id="liveEveningTitle" class="text-xs font-bold text-amber-800">الوسطي / عيادات (3م – 8م)</div>
             <div id="liveEveningPay" class="text-lg font-extrabold text-slate-900 mt-1">0 ج.م</div>
             <div id="liveEveningHrs" class="text-xs text-slate-500">—</div>
           </div>
           <div class="p-3.5 rounded-2xl border border-indigo-200 bg-indigo-50/50">
-            <div class="text-xs font-bold text-indigo-800">الليلي (8م – 8ص)</div>
+            <div id="liveNightTitle" class="text-xs font-bold text-indigo-800">الليلي (8م – 8ص)</div>
             <div id="liveNightPay" class="text-lg font-extrabold text-slate-900 mt-1">0 ج.م</div>
             <div id="liveNightHrs" class="text-xs text-slate-500">0.0 ساعة</div>
           </div>
@@ -695,6 +704,7 @@
     const DEFAULT_CONFIG = {
       degree: 'normal',
       userName: '',
+      makeupLateMorning: false,
       normalRate: 90,
       mastersRate: 115,
       morningThreshold: 6,
@@ -773,13 +783,17 @@
       return Number(val || 0).toFixed(1) + ' س';
     }
 
-    // Auto-split any [startMs, endMs] span across Morning (08:00-15:00), Evening (15:00-20:00), Night (20:00-08:00 next day)
+    function fmtClock(ms) {
+      const d = new Date(ms);
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    // Auto-split any [startMs, endMs] span across Morning, Evening Clinic, and Night
     function calculateAutoSplit(startMs, endMs, deg) {
       const rate = getRateForDegree(deg);
       const start = new Date(startMs);
       const baseDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
 
-      // Check overlap with a window [winStart, winEnd]
       function overlapHours(wStart, wEnd) {
         const s = Math.max(startMs, wStart);
         const e = Math.min(endMs, wEnd);
@@ -789,18 +803,45 @@
       let morningHours = 0;
       let eveningHours = 0;
       let nightHours = 0;
+      let shiftWindows = { morningLabel: '8ص – 3م', eveningLabel: '3م – 8م', nightLabel: '8م – 8ص', isMakeup: false };
 
-      // Evaluate across day 0 and day +1 (supports up to 24h+ continuous shifts)
-      for (let d = -1; d <= 1; d++) {
-        const day0 = new Date(baseDay.getTime() + d * 86400000);
-        const t08 = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate(), 8, 0, 0).getTime();
-        const t15 = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate(), 15, 0, 0).getTime();
-        const t20 = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate(), 20, 0, 0).getTime();
-        const tNext08 = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate() + 1, 8, 0, 0).getTime();
+      const t09Today = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate(), 9, 0, 0).getTime();
+      const t15Today = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate(), 15, 0, 0).getTime();
+      const tNext08Today = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate() + 1, 8, 0, 0).getTime();
 
-        morningHours += overlapHours(t08, t15);
-        eveningHours += overlapHours(t15, t20);
-        nightHours += overlapHours(t20, tNext08);
+      const t20Today = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate(), 20, 0, 0).getTime();
+
+      // Late-arrival make-up mode: completes 6h morning first, evening runs until 20:00, and night ALWAYS starts at 20:00
+      if (config.makeupLateMorning && startMs > t09Today && startMs < t15Today) {
+        const mEnd = Math.min(startMs + config.morningThreshold * 3600000, t20Today);
+        const eEnd = t20Today;
+
+        morningHours = overlapHours(startMs, mEnd);
+        eveningHours = overlapHours(mEnd, eEnd);
+        nightHours = overlapHours(t20Today, tNext08Today);
+
+        shiftWindows = {
+          morningLabel: `${fmtClock(startMs)} – ${fmtClock(mEnd)}`,
+          eveningLabel: `${fmtClock(mEnd)} – 20:00`,
+          nightLabel: '20:00 – 08:00',
+          isMakeup: true,
+          mEnd,
+          eHalf: Math.min(mEnd + 2.5 * 3600000, t20Today),
+          eEnd,
+          reachedNight: endMs >= t20Today - 60000
+        };
+      } else {
+        for (let d = -1; d <= 1; d++) {
+          const day0 = new Date(baseDay.getTime() + d * 86400000);
+          const t08 = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate(), 8, 0, 0).getTime();
+          const t15 = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate(), 15, 0, 0).getTime();
+          const t20 = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate(), 20, 0, 0).getTime();
+          const tNext08 = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate() + 1, 8, 0, 0).getTime();
+
+          morningHours += overlapHours(t08, t15);
+          eveningHours += overlapHours(t15, t20);
+          nightHours += overlapHours(t20, tNext08);
+        }
       }
 
       const hasMorning = morningHours > 0.01;
@@ -817,12 +858,12 @@
       let eveningPay = 0;
       let eveningLabel = '';
       if (hasEvening) {
-        if (eveningHours >= 4.25) {
+        if (eveningHours >= 4.25 || (shiftWindows.isMakeup && shiftWindows.reachedNight && eveningHours >= 3.0)) {
           eveningPay = config.eveningFullPay;
-          eveningLabel = '3:00–8:00 م';
+          eveningLabel = shiftWindows.isMakeup ? `${fmtClock(shiftWindows.mEnd)}–20:00` : '3:00–8:00 م';
         } else if (eveningHours >= 2.25 && eveningHours <= 3.0) {
           eveningPay = config.eveningShortPay;
-          eveningLabel = '3:00–5:30 م';
+          eveningLabel = shiftWindows.isMakeup ? `${fmtClock(shiftWindows.mEnd)}–${fmtClock(shiftWindows.eHalf)}` : '3:00–5:30 م';
         } else {
           eveningPay = Math.round(eveningHours * rate * 100) / 100;
           eveningLabel = `${eveningHours.toFixed(1)} س مسائي`;
@@ -835,13 +876,18 @@
       const totalHours = morningHours + eveningHours + nightHours;
       const totalPay = morningPay + eveningPay + nightPay;
 
+      if (shiftWindows.isMakeup && hasEvening) {
+        if (eveningHours >= 4.25) eveningLabel = `${fmtClock(shiftWindows.mEnd)}–${fmtClock(shiftWindows.eEnd)} (كاملة)`;
+        else if (eveningHours >= 2.25 && eveningHours <= 3.0) eveningLabel = `${fmtClock(shiftWindows.mEnd)}–${fmtClock(shiftWindows.eHalf)} (نص عيادة)`;
+      }
       return {
         degree: deg,
         rate,
         hasMorning, morningHours, morningPay,
         hasEvening, eveningHours, eveningPay, eveningLabel,
         hasNight, nightHours, nightPay,
-        totalHours, totalPay
+        totalHours, totalPay,
+        shiftWindows
       };
     }
 
@@ -943,6 +989,11 @@
       badge.textContent = 'شغال الآن';
 
       const split = calculateAutoSplit(activePunch.startMs, nowMs, config.degree);
+      if (split.shiftWindows) {
+        document.getElementById('liveMorningTitle').textContent = `الصباحي (${split.shiftWindows.morningLabel})`;
+        document.getElementById('liveEveningTitle').textContent = `الوسطي / عيادات (${split.shiftWindows.eveningLabel})`;
+        document.getElementById('liveNightTitle').textContent = `الليلي (${split.shiftWindows.nightLabel})`;
+      }
       document.getElementById('liveMorningPay').textContent = formatMoney(split.morningPay);
       document.getElementById('liveMorningHrs').textContent = `${split.morningHours.toFixed(1)} ساعة`;
       document.getElementById('liveEveningPay').textContent = formatMoney(split.eveningPay);
@@ -1703,6 +1754,20 @@
       // Payroll cycle prev / next
       document.getElementById('btnPrevCycle').addEventListener('click', () => shiftPayrollMonth(-1));
       document.getElementById('btnNextCycle').addEventListener('click', () => shiftPayrollMonth(1));
+
+      // Late-arrival make-up toggle
+      const chkMakeup = document.getElementById('chkMakeupLate');
+      if (chkMakeup) {
+        chkMakeup.checked = Boolean(config.makeupLateMorning);
+        chkMakeup.addEventListener('change', (e) => {
+          config.makeupLateMorning = e.target.checked;
+          saveState();
+          renderPunchUI();
+          showToast(config.makeupLateMorning
+            ? 'تم تفعيل تعويض التأخير — سيتم إكمال 6 ساعات صباحي ثم بدء العيادة المسائية'
+            : 'تم الرجوع للمواعيد الثابتة (8ص–3م صباحي، 3م–8م عيادة)');
+        });
+      }
 
       // Fingerprint punch
       document.getElementById('btnFingerprintPunch').addEventListener('click', handleFingerprintTap);
