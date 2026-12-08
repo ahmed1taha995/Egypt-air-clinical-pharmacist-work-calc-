@@ -1580,40 +1580,7 @@
             entries = data.entries;
             if (data.config) config = { ...DEFAULT_CONFIG, ...data.config };
             saveState();
-            function renderGreeting() {
-        const btn = document.getElementById('btnGreetingName');
-        if (!btn) return;
-        const name = (config.userName || '').trim();
-        btn.textContent = name ? `مرحباً، ${name} 👋` : 'مرحباً بك — اضغط لكتابة اسمك';
-      }
-      window._renderGreeting = renderGreeting;
-
-      document.getElementById('btnGreetingName').addEventListener('click', () => {
-        document.getElementById('inputUserName').value = config.userName || '';
-        document.getElementById('welcomeNameModal').classList.remove('hidden');
-        setTimeout(() => document.getElementById('inputUserName').focus(), 100);
-      });
-      document.getElementById('btnSkipUserName').addEventListener('click', () => {
-        document.getElementById('welcomeNameModal').classList.add('hidden');
-      });
-      document.getElementById('btnSaveUserName').addEventListener('click', () => {
-        const val = document.getElementById('inputUserName').value.trim();
-        config.userName = val;
-        saveState();
-        renderGreeting();
-        document.getElementById('welcomeNameModal').classList.add('hidden');
-        if (val) showToast(`مرحباً بك يا ${val}!`);
-      });
-      document.getElementById('inputUserName').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') document.getElementById('btnSaveUserName').click();
-      });
-
-      renderGreeting();
-      if (!(config.userName || '').trim()) {
-        document.getElementById('welcomeNameModal').classList.remove('hidden');
-      }
-
-      if (window._renderGreeting) window._renderGreeting();
+            if (window._renderGreeting) window._renderGreeting();
             syncDegreeButtons();
             updateFormPreview();
             renderPunchUI();
@@ -1670,6 +1637,40 @@
       const todayStr = new Date().toISOString().slice(0, 10);
       document.getElementById('entryDate').value = todayStr;
       document.getElementById('filterMonth').value = getDefaultPayrollMonth(new Date());
+
+      function renderGreeting() {
+        const btn = document.getElementById('btnGreetingName');
+        if (!btn) return;
+        const name = (config.userName || '').trim();
+        btn.textContent = name ? `مرحباً، ${name} 👋` : 'مرحباً بك — اضغط لكتابة اسمك';
+      }
+      window._renderGreeting = renderGreeting;
+
+      document.getElementById('btnGreetingName').addEventListener('click', () => {
+        document.getElementById('inputUserName').value = config.userName || '';
+        document.getElementById('welcomeNameModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('inputUserName').focus(), 100);
+      });
+      document.getElementById('btnSkipUserName').addEventListener('click', () => {
+        document.getElementById('welcomeNameModal').classList.add('hidden');
+      });
+      document.getElementById('btnSaveUserName').addEventListener('click', () => {
+        const val = document.getElementById('inputUserName').value.trim();
+        config.userName = val;
+        saveState();
+        renderGreeting();
+        document.getElementById('welcomeNameModal').classList.add('hidden');
+        if (val) showToast(`مرحباً بك يا ${val}!`);
+        if (typeof window._triggerAutoDriveSync === 'function') window._triggerAutoDriveSync();
+      });
+      document.getElementById('inputUserName').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('btnSaveUserName').click();
+      });
+
+      renderGreeting();
+      if (!(config.userName || '').trim()) {
+        document.getElementById('welcomeNameModal').classList.remove('hidden');
+      }
 
       syncDegreeButtons();
       updateFormPreview();
