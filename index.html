@@ -823,24 +823,28 @@
 
       const t20Today = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate(), 20, 0, 0).getTime();
 
-      // Late-arrival make-up mode: completes 6h morning first, evening runs until 20:00, and night ALWAYS starts at 20:00
+      // Late-arrival make-up mode:
+      // - Morning: 6h from startMs -> mEnd
+      // - Evening Clinic: up to 5h from mEnd -> eEnd (even past 20:00) capped at 540 EGP
+      // - Night Shift: if staying past eEnd into night, counts from 20:00 -> 08:00 (hospital leniency); otherwise 0 night hours
       if (config.makeupLateMorning && startMs > t09Today && startMs < t15Today) {
-        const mEnd = Math.min(startMs + config.morningThreshold * 3600000, t20Today);
-        const eEnd = t20Today;
+        const mEnd = startMs + config.morningThreshold * 3600000;
+        const eEnd = mEnd + 5 * 3600000;
+        const continuingIntoNight = endMs > eEnd + 60000;
 
         morningHours = overlapHours(startMs, mEnd);
         eveningHours = overlapHours(mEnd, eEnd);
-        nightHours = overlapHours(t20Today, tNext08Today);
+        nightHours = continuingIntoNight ? overlapHours(t20Today, tNext08Today) : 0;
 
         shiftWindows = {
           morningLabel: `${fmtClock(startMs)} – ${fmtClock(mEnd)}`,
-          eveningLabel: `${fmtClock(mEnd)} – 20:00`,
+          eveningLabel: `${fmtClock(mEnd)} – ${fmtClock(eEnd)}`,
           nightLabel: '20:00 – 08:00',
           isMakeup: true,
           mEnd,
-          eHalf: Math.min(mEnd + 2.5 * 3600000, t20Today),
+          eHalf: mEnd + 2.5 * 3600000,
           eEnd,
-          reachedNight: endMs >= t20Today - 60000
+          reachedNight: continuingIntoNight
         };
       } else {
         for (let d = -1; d <= 1; d++) {
@@ -872,7 +876,7 @@
       if (hasEvening) {
         if (eveningHours >= 4.25 || (shiftWindows.isMakeup && shiftWindows.reachedNight && eveningHours >= 3.0)) {
           eveningPay = config.eveningFullPay;
-          eveningLabel = shiftWindows.isMakeup ? `${fmtClock(shiftWindows.mEnd)}–20:00` : '3:00–8:00 م';
+          eveningLabel = shiftWindows.isMakeup ? `${fmtClock(shiftWindows.mEnd)}–${fmtClock(shiftWindows.eEnd)}` : '3:00–8:00 م';
         } else if (eveningHours >= 2.25 && eveningHours <= 3.0) {
           eveningPay = config.eveningShortPay;
           eveningLabel = shiftWindows.isMakeup ? `${fmtClock(shiftWindows.mEnd)}–${fmtClock(shiftWindows.eHalf)}` : '3:00–5:30 م';
@@ -920,18 +924,15 @@
       const t20 = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate(), 20, 0, 0).getTime();
 
       if (config.makeupLateMorning && startMs > t09 && startMs < t15) {
-        const mEnd = Math.min(startMs + config.morningThreshold * 3600000, t20);
-        const eHalf = Math.min(mEnd + 2.5 * 3600000, t20);
+        const mEnd = startMs + config.morningThreshold * 3600000;
+        const eHalf = mEnd + 2.5 * 3600000;
+        const eEnd = mEnd + 5 * 3600000;
         const list = [
-          { key: 'morning_end', time: mEnd, title: `اكتملت 6 ساعات صباحي (${fmtClock(mEnd)})`, desc: 'هل أنت مستمر في العيادة المسائية؟ (لو لا هيقفل 6 ساعات فقط)' }
+          { key: 'morning_end', time: mEnd, title: `اكتملت 6 ساعات صباحي (${fmtClock(mEnd)})`, desc: 'هل أنت مستمر في العيادة المسائية؟ (لو لا هيقفل 6 ساعات فقط)' },
+          { key: 'evening_half', time: eHalf, title: `انتهت نص العيادة المسائية (${fmtClock(eHalf)})`, desc: `هل أنت مستمر حتى نهاية العيادة (${fmtClock(eEnd)})؟` },
+          { key: 'evening_end', time: eEnd, title: `انتهت العيادة المسائية (${fmtClock(eEnd)})`, desc: 'هل أنت مستمر في الشفت الليلي (ويبدأ الليلي من 8 م)؟' }
         ];
-        if (eHalf < t20 - 60000) {
-          list.push({ key: 'evening_half', time: eHalf, title: `انتهت نص العيادة المسائية (${fmtClock(eHalf)})`, desc: 'هل أنت مستمر حتى الساعة 8:00 م؟' });
-        }
-        if (mEnd < t20 - 60000) {
-          list.push({ key: 'evening_end', time: t20, title: 'انتهت العيادة المسائية (20:00)', desc: 'هل أنت مستمر في الشفت الليلي (حتى 8 ص)؟' });
-        }
-        return { list, mEnd, eHalf, t20 };
+        return { list, mEnd, eHalf, t20: eEnd };
       }
 
       return {
@@ -1154,6 +1155,12 @@
 
       activePunch = null;
       clearInterval(punchTicker);
+      // Reset mandatory auto-stop back to manual ask for the next day so it doesn't accidentally close future shifts
+      if (config.autoStopPlan && config.autoStopPlan !== 'ask') {
+        config.autoStopPlan = 'ask';
+        const selStop = document.getElementById('selectAutoStopPlan');
+        if (selStop) selStop.value = 'ask';
+      }
       saveState();
       renderPunchUI();
       renderTableAndKPIs();
