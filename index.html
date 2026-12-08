@@ -55,7 +55,13 @@
           </div>
           <div>
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight">مستشفى مصر للطيران — نظام الزيارة</h1>
-            <p id="headerDateText" class="text-xs text-sky-50 font-semibold">08/12</p>
+            <div class="flex flex-wrap items-center gap-2 mt-0.5">
+              <button id="btnGreetingName" type="button" title="تغيير الاسم" class="text-xs sm:text-sm font-extrabold text-amber-200 hover:text-white underline decoration-dotted underline-offset-4 cursor-pointer">
+                مرحباً بك — اضغط لكتابة اسمك
+              </button>
+              <span class="text-sky-200/60 text-xs">•</span>
+              <p id="headerDateText" class="text-xs text-sky-50 font-semibold">08/12</p>
+            </div>
           </div>
         </div>
       </div>
@@ -657,6 +663,27 @@
     </div>
   </div>
 
+  <!-- Welcome / User Name Modal -->
+  <div id="welcomeNameModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sky-100 text-[#00A8E8] flex items-center justify-center shrink-0 font-extrabold text-lg">👋</div>
+        <div>
+          <h3 class="font-extrabold text-base text-slate-900">أهلاً بك!</h3>
+          <p class="text-xs text-slate-500">اكتب اسمك عشان نرحب بيك كل ما تفتح التطبيق</p>
+        </div>
+      </div>
+      <div>
+        <label for="inputUserName" class="block text-xs font-bold text-slate-700 mb-1">اسم الصيدلي</label>
+        <input id="inputUserName" type="text" placeholder="مثلاً: د. أحمد طه" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btnSkipUserName" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold cursor-pointer">لاحقاً</button>
+        <button id="btnSaveUserName" type="button" class="px-5 py-2 rounded-xl bg-[#00A8E8] hover:bg-sky-600 text-white text-sm font-bold cursor-pointer">حفظ</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="hidden fixed bottom-5 left-5 z-50 bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-xl shadow-lg"></div>
 
@@ -667,6 +694,7 @@
 
     const DEFAULT_CONFIG = {
       degree: 'normal',
+      userName: '',
       normalRate: 90,
       mastersRate: 115,
       morningThreshold: 6,
@@ -1417,7 +1445,7 @@
       }, { mh: 0, mp: 0, ec: 0, ep: 0, nh: 0, np: 0, th: 0, tp: 0 });
 
       const text = [
-        `ملخص شفتات مستشفى مصر للطيران (${periodLabel})`,
+        `ملخص شفتات مستشفى مصر للطيران${config.userName ? ' — ' + config.userName : ''} (${periodLabel})`,
         `عدد الأيام المسجلة: ${list.length} يوم`,
         `• الصباحي: ${totals.mh.toFixed(1)} ساعة — ${formatMoney(totals.mp)}`,
         `• العيادات المسائية: ${totals.ec} عيادة — ${formatMoney(totals.ep)}`,
@@ -1454,7 +1482,7 @@
       const mVal = document.getElementById('filterMonth').value;
       const range = getPayrollRange(mVal);
       const periodLabel = range ? `دورة المرتب: من ${range.startDate} إلى ${range.endDate}` : 'كشف جميع السجلات';
-      document.getElementById('printCycleText').textContent = `${periodLabel} | جميع المبالغ صافية وخالصة الضرائب`;
+      document.getElementById('printCycleText').textContent = `${config.userName ? config.userName + ' | ' : ''}${periodLabel} | جميع المبالغ صافية وخالصة الضرائب`;
       window.print();
     }
 
@@ -1552,6 +1580,40 @@
             entries = data.entries;
             if (data.config) config = { ...DEFAULT_CONFIG, ...data.config };
             saveState();
+            function renderGreeting() {
+        const btn = document.getElementById('btnGreetingName');
+        if (!btn) return;
+        const name = (config.userName || '').trim();
+        btn.textContent = name ? `مرحباً، ${name} 👋` : 'مرحباً بك — اضغط لكتابة اسمك';
+      }
+      window._renderGreeting = renderGreeting;
+
+      document.getElementById('btnGreetingName').addEventListener('click', () => {
+        document.getElementById('inputUserName').value = config.userName || '';
+        document.getElementById('welcomeNameModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('inputUserName').focus(), 100);
+      });
+      document.getElementById('btnSkipUserName').addEventListener('click', () => {
+        document.getElementById('welcomeNameModal').classList.add('hidden');
+      });
+      document.getElementById('btnSaveUserName').addEventListener('click', () => {
+        const val = document.getElementById('inputUserName').value.trim();
+        config.userName = val;
+        saveState();
+        renderGreeting();
+        document.getElementById('welcomeNameModal').classList.add('hidden');
+        if (val) showToast(`مرحباً بك يا ${val}!`);
+      });
+      document.getElementById('inputUserName').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('btnSaveUserName').click();
+      });
+
+      renderGreeting();
+      if (!(config.userName || '').trim()) {
+        document.getElementById('welcomeNameModal').classList.remove('hidden');
+      }
+
+      if (window._renderGreeting) window._renderGreeting();
             syncDegreeButtons();
             updateFormPreview();
             renderPunchUI();
@@ -1965,6 +2027,7 @@
             entries = data.entries;
             if (data.config) config = { ...DEFAULT_CONFIG, ...data.config };
             saveState();
+            if (window._renderGreeting) window._renderGreeting();
             syncDegreeButtons();
             updateFormPreview();
             renderPunchUI();
