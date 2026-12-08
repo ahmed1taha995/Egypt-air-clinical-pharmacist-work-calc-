@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بصمة وحاسبة شفتات الصيادلة — مستشفى مصر للطيران</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    input[type="time"], input[type="date"], input[type="month"], select {
+      direction: ltr;
+      text-align: center;
+    }
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.4); }
+      50% { box-shadow: 0 0 0 12px rgba(14, 165, 233, 0); }
+    }
+    .fingerprint-pulse {
+      animation: pulseRing 2s infinite;
+    }
+    @media print {
+      header button, #punchHeroSection, #manualEntrySection, #actionsBarSection, .no-print {
+        display: none !important;
+      }
+      body { background: #fff !important; }
+      section { box-shadow: none !important; border-color: #cbd5e1 !important; }
+      #printHeader { display: block !important; }
+    }
+  </style>
+  <meta name="theme-color" content="#00A8E8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-[#00A8E8] text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight">مستشفى مصر للطيران — نظام الزيارة</h1>
+            <p id="headerDateText" class="text-xs text-sky-50 font-semibold">08/12</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Degree Switcher + Settings -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="bg-[#0B2545]/25 p-1 rounded-xl flex items-center gap-1" role="group" aria-label="نوع الصيدلي">
+          <button id="btnDegreeNormal" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-white text-[#0B2545]">
+            صيدلي عادي (90 ج/س)
+          </button>
+          <button id="btnDegreeMasters" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer text-white hover:bg-white/15">
+            ماجستير (115 ج/س)
+          </button>
+        </div>
+                <button id="btnOpenDriveSync" type="button" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+          </svg>
+          مزامنة Drive
+        </button>
+        <button id="btnOpenSettings" type="button" class="px-3 py-2 rounded-xl bg-[#0B2545]/25 hover:bg-[#0B2545]/40 text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          الأسعار والقواعد
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Print-Only Payslip Header -->
+    <div id="printHeader" class="hidden text-center pb-4 border-b-2 border-slate-300">
+      <h2 class="text-xl font-extrabold text-slate-900">كشف ساعات العمل ومرتب الصيدلي — مستشفى مصر للطيران</h2>
+      <p id="printCycleText" class="text-sm font-bold text-slate-600 mt-1"></p>
+    </div>
+
+    <!-- Fingerprint Punch-In Hero Section (Like Screenshot) -->
+    <section id="punchHeroSection" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 flex flex-col lg:flex-row items-center justify-between gap-8">
+      <!-- Circular Fingerprint Ring -->
+      <div class="flex flex-col items-center justify-center w-full lg:w-1/2">
+        <div class="relative w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center">
+          <!-- Outer Ring -->
+          <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="46" fill="none" stroke="#e2e8f0" stroke-width="2.2" />
+            <circle id="ringProgress" cx="50" cy="50" r="46" fill="none" stroke="#00A8E8" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289" class="transition-all duration-500" />
+          </svg>
+
+          <!-- Top Pause / Active Indicator -->
+          <div class="absolute -top-2 bg-white px-2.5 py-0.5 rounded-full border border-slate-200 shadow-xs flex items-center gap-1">
+            <span id="ringStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="ringStatusLabel" class="text-[11px] font-bold text-slate-600">جاهز للبصمة</span>
+          </div>
+
+          <!-- Inner Content -->
+          <div class="text-center px-6 z-10 flex flex-col items-center">
+            <span id="punchDateDisplay" class="text-sm font-bold text-slate-400 mb-1">08/12</span>
+            <div id="punchMainTitle" class="text-xl sm:text-2xl font-extrabold text-slate-800 leading-tight">
+              اضغط لبدء اليوم
+            </div>
+            <div id="punchStartTimeDisplay" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-0.5" dir="ltr">
+              --:--
+            </div>
+            <div id="punchElapsedDisplay" class="text-base sm:text-lg font-extrabold text-[#00A8E8] mt-1 tracking-wider" dir="ltr">
+              00:00:00
+            </div>
+          </div>
+
+          <!-- Fingerprint Button at Bottom of Circle -->
+          <button id="btnFingerprintPunch" type="button" title="بصمة الحضور / الانصراف"
+            class="absolute -bottom-5 w-20 h-20 rounded-full bg-white border-4 border-slate-100 shadow-lg flex items-center justify-center cursor-pointer transition transform hover:scale-105 active:scale-95 fingerprint-pulse z-20">
+            <svg id="fingerprintSvg" class="w-12 h-12 text-[#00A8E8]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Quick Controls Below Fingerprint -->
+        <div class="mt-9 flex flex-wrap items-center justify-center gap-2">
+          <button id="btnEditPunchStart" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition cursor-pointer">
+            تعديل وقت الحضور
+          </button>
+          <button id="btnJumpManual" type="button" class="px-3.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-xs font-bold text-amber-800 border border-amber-200 transition cursor-pointer">
+            + إدخال يوم فاتك يدوياً
+          </button>
+          <button id="btnSimulate24h" type="button" class="px-3.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-xs font-bold text-sky-700 transition cursor-pointer">
+            اختبار شفت 24 ساعة أوتوماتيك
+          </button>
+          <button id="btnCancelPunch" type="button" class="hidden px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 transition cursor-pointer">
+            إلغاء البصمة الحالية
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Auto-Split Breakdown Panel (Morning / Evening / Night / Total) -->
+      <div class="w-full lg:w-1/2 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">التوزيع التلقائي للشفتات اليوم</h2>
+            <p class="text-xs text-slate-500">يتم تقسيم الساعات أوتوماتيكياً على الصباحي والوسطي والليلي</p>
+          </div>
+          <span id="liveActiveBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">غير نشط</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-2xl border border-sky-200 bg-sky-50/50">
+            <div class="text-xs font-bold text-sky-800">الصباحي (8ص – 3م)</div>
+            <div id="liveMorningPay" class="text-lg font-extrabold text-slate-900 mt-1">0 ج.م</div>
+            <div id="liveMorningHrs" class="text-xs text-slate-500">0.0 ساعة</div>
+          </div>
+          <div class="p-3.5 rounded-2xl border border-amber-200 bg-amber-50/50">
+            <div class="text-xs font-bold text-amber-800">الوسطي / عيادات (3م – 8م)</div>
+            <div id="liveEveningPay" class="text-lg font-extrabold text-slate-900 mt-1">0 ج.م</div>
+            <div id="liveEveningHrs" class="text-xs text-slate-500">—</div>
+          </div>
+          <div class="p-3.5 rounded-2xl border border-indigo-200 bg-indigo-50/50">
+            <div class="text-xs font-bold text-indigo-800">الليلي (8م – 8ص)</div>
+            <div id="liveNightPay" class="text-lg font-extrabold text-slate-900 mt-1">0 ج.م</div>
+            <div id="liveNightHrs" class="text-xs text-slate-500">0.0 ساعة</div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[#0B2545] text-white flex items-center justify-between">
+          <div>
+            <div class="text-xs text-sky-200 font-semibold">إجمالي البصمة الحالية حتى الآن</div>
+            <div id="liveTotalHrs" class="text-xs text-sky-100 mt-0.5">0.0 ساعة</div>
+          </div>
+          <div id="liveTotalPay" class="text-2xl font-extrabold text-emerald-300">0 ج.م</div>
+        </div>
+
+        <!-- Inline "هل أنت مستمر؟" Prompt Banner -->
+        <div id="continueBanner" class="hidden p-4 rounded-2xl border-2 border-amber-400 bg-amber-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div id="continueBannerTitle" class="text-sm font-extrabold text-amber-900">تأكيد الاستمرار</div>
+            <div id="continueBannerDesc" class="text-xs text-amber-800 mt-0.5">هل أنت مستمر في الشفت التالي؟</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btnContinueYes" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+              نعم، مستمر
+            </button>
+            <button id="btnContinueNo" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">
+              لا، انصرفت الآن
+            </button>
+          </div>
+        </div>
+
+        <!-- Forgot-to-Punch-Out (>24h) Safeguard Banner -->
+        <div id="forgotPunchBanner" class="hidden p-4 rounded-2xl border-2 border-rose-400 bg-rose-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-extrabold text-rose-900">تنبيه: البصمة مفتوحة لأكثر من 24 ساعة!</div>
+            <div class="text-xs text-rose-800 mt-0.5">يبدو إنك نسيت تبصم انصراف. حدد وقت انصرافك الفعلي عشان الحساب يطلع مظبوط.</div>
+          </div>
+          <button id="btnOpenForgotCheckout" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer shrink-0">
+            تحديد وقت الانصراف
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Summary KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full">إجمالي الصباحي</span>
+          <span id="kpiMorningHours" class="text-xs font-semibold text-slate-500">0 ساعة</span>
+        </div>
+        <div id="kpiMorningPay" class="text-2xl font-extrabold text-slate-900">0 ج.م</div>
+        <p class="text-xs text-slate-500 mt-1">أكتر من 6 س = أجر 8 ساعات</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">إجمالي العيادات المسائية</span>
+          <span id="kpiEveningCount" class="text-xs font-semibold text-slate-500">0 عيادة</span>
+        </div>
+        <div id="kpiEveningPay" class="text-2xl font-extrabold text-slate-900">0 ج.م</div>
+        <p class="text-xs text-slate-500 mt-1">3–5:30 (270) | 3–8 (540)</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">إجمالي الليلي</span>
+          <span id="kpiNightHours" class="text-xs font-semibold text-slate-500">0 ساعة</span>
+        </div>
+        <div id="kpiNightPay" class="text-2xl font-extrabold text-slate-900">0 ج.م</div>
+        <p class="text-xs text-slate-500 mt-1">8 م – 8 ص (بالساعة)</p>
+      </div>
+
+      <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-full">الصافي (خالص الضرائب)</span>
+          <span id="kpiTotalHours" class="text-xs font-semibold text-emerald-100">0 ساعة</span>
+        </div>
+        <div id="kpiTotalPay" class="text-2xl font-extrabold">0 ج.م</div>
+        <p id="kpiTotalDays" class="text-xs text-emerald-100 mt-1">0 أيام مسجلة</p>
+      </div>
+    </section>
+
+    <!-- Manual Entry Section (Forgotten Days & Manual Date Entry) -->
+    <section id="manualEntrySection" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-4">
+      <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/70">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">إدخال يدوي للتواريخ والأيام الفائتة</h2>
+          <p class="text-xs text-slate-500">لو نسيت تسجل يوم، اختر تاريخه من هنا وحدد الشفتات (أو اضغط يوم 24 ساعة)</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btnQuickFill24h" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition cursor-pointer">
+            تحديد يوم 24 ساعة كامل
+          </button>
+          <div class="flex items-center gap-2">
+            <label for="entryDate" class="text-xs font-bold text-slate-700">تاريخ اليوم:</label>
+            <input id="entryDate" type="date" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="entryDegree" class="text-xs font-bold text-slate-700">الدرجة:</label>
+            <select id="entryDegree" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="normal">عادي (90 ج/س)</option>
+              <option value="masters">ماجستير (115 ج/س)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- 1. Morning Shift Card -->
+        <div id="cardMorning" class="rounded-2xl border-2 border-sky-200 bg-sky-50/40 p-4 flex flex-col justify-between transition">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input id="chkMorning" type="checkbox" checked class="w-4 h-4 accent-sky-600 rounded cursor-pointer" />
+                <span class="font-extrabold text-slate-900 text-sm sm:text-base">1. الشفت الصباحي</span>
+              </label>
+              <span class="text-xs font-bold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-lg">8 ص – 3 م</span>
+            </div>
+
+            <div id="morningInputs" class="space-y-3">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="morningStart" class="block text-xs font-semibold text-slate-600 mb-1">حضور</label>
+                  <input id="morningStart" type="time" value="08:00" class="w-full border border-slate-300 rounded-xl px-2 py-1.5 text-sm font-semibold bg-white" />
+                </div>
+                <div>
+                  <label for="morningEnd" class="block text-xs font-semibold text-slate-600 mb-1">انصراف</label>
+                  <input id="morningEnd" type="time" value="15:00" class="w-full border border-slate-300 rounded-xl px-2 py-1.5 text-sm font-semibold bg-white" />
+                </div>
+              </div>
+              <div id="morningRuleBadge" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800">
+                7.0 ساعات (أكتر من 6 س ← يحسب 8 ساعات)
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-sky-200/70 flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-600">أجر الصباحي:</span>
+            <span id="previewMorningPay" class="text-lg font-extrabold text-sky-800">720 ج.م</span>
+          </div>
+        </div>
+
+        <!-- 2. Evening Clinics Card -->
+        <div id="cardEvening" class="rounded-2xl border-2 border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between transition">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input id="chkEvening" type="checkbox" class="w-4 h-4 accent-amber-600 rounded cursor-pointer" />
+                <span class="font-extrabold text-slate-900 text-sm sm:text-base">2. العيادات المسائية</span>
+              </label>
+              <span class="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-lg">من 3 عصراً</span>
+            </div>
+
+            <div id="eveningInputs" class="space-y-2.5 opacity-50 pointer-events-none">
+              <div class="space-y-1.5">
+                <label class="flex items-center justify-between p-2 rounded-xl border border-slate-200 bg-white cursor-pointer hover:border-amber-400">
+                  <span class="flex items-center gap-2 text-xs font-bold text-slate-800">
+                    <input type="radio" name="eveningPreset" value="short" checked class="accent-amber-600" />
+                    من 3:00 إلى 5:30 م
+                  </span>
+                  <span id="lblEveningShort" class="text-xs font-extrabold text-amber-700">270 ج.م</span>
+                </label>
+                <label class="flex items-center justify-between p-2 rounded-xl border border-slate-200 bg-white cursor-pointer hover:border-amber-400">
+                  <span class="flex items-center gap-2 text-xs font-bold text-slate-800">
+                    <input type="radio" name="eveningPreset" value="full" class="accent-amber-600" />
+                    من 3:00 / 3:30 إلى 8:00 م
+                  </span>
+                  <span id="lblEveningFull" class="text-xs font-extrabold text-amber-700">540 ج.م</span>
+                </label>
+                <label class="flex items-center justify-between p-2 rounded-xl border border-slate-200 bg-white cursor-pointer hover:border-amber-400">
+                  <span class="flex items-center gap-2 text-xs font-bold text-slate-800">
+                    <input type="radio" name="eveningPreset" value="custom" class="accent-amber-600" />
+                    ساعات مخصصة
+                  </span>
+                  <span class="text-xs text-slate-500">بالساعة</span>
+                </label>
+              </div>
+              <div id="eveningCustomBox" class="hidden grid grid-cols-2 gap-2 pt-1">
+                <div>
+                  <label for="eveningStart" class="block text-xs font-semibold text-slate-600 mb-1">من</label>
+                  <input id="eveningStart" type="time" value="15:00" class="w-full border border-slate-300 rounded-xl px-2 py-1 text-sm font-semibold bg-white" />
+                </div>
+                <div>
+                  <label for="eveningEnd" class="block text-xs font-semibold text-slate-600 mb-1">إلى</label>
+                  <input id="eveningEnd" type="time" value="17:30" class="w-full border border-slate-300 rounded-xl px-2 py-1 text-sm font-semibold bg-white" />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-600">أجر العيادات:</span>
+            <span id="previewEveningPay" class="text-lg font-extrabold text-amber-700">0 ج.م</span>
+          </div>
+        </div>
+
+        <!-- 3. Night Shift Card -->
+        <div id="cardNight" class="rounded-2xl border-2 border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between transition">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input id="chkNight" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+                <span class="font-extrabold text-slate-900 text-sm sm:text-base">3. الشفت الليلي</span>
+              </label>
+              <span class="text-xs font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-lg">8 م – 8 ص</span>
+            </div>
+
+            <div id="nightInputs" class="space-y-3 opacity-50 pointer-events-none">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="nightStart" class="block text-xs font-semibold text-slate-600 mb-1">حضور</label>
+                  <input id="nightStart" type="time" value="20:00" class="w-full border border-slate-300 rounded-xl px-2 py-1.5 text-sm font-semibold bg-white" />
+                </div>
+                <div>
+                  <label for="nightEnd" class="block text-xs font-semibold text-slate-600 mb-1">انصراف (صباحاً)</label>
+                  <input id="nightEnd" type="time" value="08:00" class="w-full border border-slate-300 rounded-xl px-2 py-1.5 text-sm font-semibold bg-white" />
+                </div>
+              </div>
+              <div id="nightRuleBadge" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-indigo-100 text-indigo-800">
+                12.0 ساعة × 90 ج.م
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-600">أجر الليلي:</span>
+            <span id="previewNightPay" class="text-lg font-extrabold text-indigo-700">0 ج.م</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Footer -->
+      <div class="px-5 py-4 bg-slate-50 border-t border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex-1">
+          <input id="entryNotes" type="text" placeholder="ملاحظات اختيارية (مثلاً: اسم العيادة أو تبديل شفت)..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between md:justify-end gap-4">
+          <div class="text-right">
+            <div class="text-xs text-slate-500 font-semibold">إجمالي اليوم المحدد</div>
+            <div class="flex items-baseline gap-2">
+              <span id="previewTotalPay" class="text-xl font-extrabold text-emerald-700">720 ج.م</span>
+              <span id="previewTotalHours" class="text-xs font-bold text-slate-500">(7.0 ساعات)</span>
+            </div>
+          </div>
+          <button id="btnCancelEditEntry" type="button" class="hidden px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm transition cursor-pointer">
+            إلغاء التعديل
+          </button>
+          <button id="btnAddEntry" type="button" class="px-6 py-2.5 rounded-xl bg-[#0B2545] hover:bg-sky-900 text-white font-bold text-sm shadow-sm transition cursor-pointer flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span id="btnAddEntryLabel">إضافة للسجل</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Actions & Export Bar -->
+    <section id="actionsBarSection" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <label for="filterMonth" class="text-xs font-bold text-slate-700">دورة المرتب (26 ← 25):</label>
+        <div class="flex items-center gap-1">
+          <button id="btnPrevCycle" type="button" title="الشهر السابق" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 cursor-pointer">&rarr;</button>
+          <input id="filterMonth" type="month" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-semibold bg-white" />
+          <button id="btnNextCycle" type="button" title="الشهر التالي" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 cursor-pointer">&larr;</button>
+        </div>
+        <span id="payrollCycleRangeBadge" class="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl"></span>
+        <button id="btnClearMonthFilter" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition cursor-pointer">
+          عرض الكل
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnLoadSample" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
+          تحميل مثال تجريبي
+        </button>
+        <button id="btnExportExcel" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          تصدير Excel (.xlsx)
+        </button>
+        <button id="btnCopyWhatsApp" type="button" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 shadow-sm">
+          نسخ ملخص واتساب
+        </button>
+        <button id="btnPrintPayslip" type="button" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 shadow-sm">
+          طباعة / PDF
+        </button>
+        <button id="btnExportBackup" type="button" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+          </svg>
+          نسخة احتياطية للدرايف (JSON)
+        </button>
+        <label class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer">
+          استعادة نسخة
+          <input id="inputRestoreBackup" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="btnClearAll" type="button" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer">
+          مسح السجل
+        </button>
+      </div>
+    </section>
+
+    <!-- Shifts Table -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+        <h2 class="text-base font-extrabold text-slate-900">سجل الأيام والشفتات</h2>
+        <span id="tableCountBadge" class="text-xs font-bold text-slate-500">0 سجل</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-right border-collapse min-w-[780px]">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600">
+              <th class="py-3 px-4">التاريخ</th>
+              <th class="py-3 px-3">الدرجة</th>
+              <th class="py-3 px-4 bg-sky-50/70 text-sky-900">الشفت الصباحي</th>
+              <th class="py-3 px-4 bg-amber-50/70 text-amber-900">العيادات المسائية</th>
+              <th class="py-3 px-4 bg-indigo-50/70 text-indigo-900">الشفت الليلي</th>
+              <th class="py-3 px-4 bg-emerald-50/70 text-emerald-900">الإجمالي</th>
+              <th class="py-3 px-3 text-center no-print">إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="entriesTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          <tfoot id="entriesTableFoot" class="hidden bg-slate-100/80 border-t-2 border-slate-300 font-extrabold text-sm">
+            <tr>
+              <td class="py-3 px-4 text-slate-800" colspan="2">الإجمالي المصفى</td>
+              <td id="footMorning" class="py-3 px-4 text-sky-800">0 ج.م</td>
+              <td id="footEvening" class="py-3 px-4 text-amber-800">0 ج.م</td>
+              <td id="footNight" class="py-3 px-4 text-indigo-800">0 ج.م</td>
+              <td id="footTotal" class="py-3 px-4 text-emerald-800">0 ج.م</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Edit Start Time Modal -->
+  <div id="editStartModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 class="font-extrabold text-base text-slate-900">تعديل وقت بداية البصمة</h3>
+      <p class="text-xs text-slate-500">اختر وقت حضورك الفعلي وسيتم إعادة حساب الشفتات تلقائياً.</p>
+      <div class="space-y-3">
+        <div>
+          <label for="manualPunchDate" class="block text-xs font-bold text-slate-700 mb-1">تاريخ البداية</label>
+          <input id="manualPunchDate" type="date" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
+        </div>
+        <div>
+          <label for="manualPunchTime" class="block text-xs font-bold text-slate-700 mb-1">وقت البداية</label>
+          <input id="manualPunchTime" type="time" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btnCancelEditStart" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold cursor-pointer">إلغاء</button>
+        <button id="btnSaveEditStart" type="button" class="px-4 py-2 rounded-xl bg-[#00A8E8] text-white text-sm font-bold cursor-pointer">تأكيد البداية</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forgot Checkout Time Modal (>24h Safeguard) -->
+  <div id="forgotCheckoutModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 class="font-extrabold text-base text-rose-900">تحديد وقت الانصراف الفعلي</h3>
+      <p class="text-xs text-slate-600">البصمة مفتوحة لأكثر من 24 ساعة. اختر وقت انصرافك الفعلي حتى لا تُحسب ساعات إضافية بالخطأ.</p>
+      <div class="space-y-3">
+        <div>
+          <label for="forgotEndDate" class="block text-xs font-bold text-slate-700 mb-1">تاريخ الانصراف</label>
+          <input id="forgotEndDate" type="date" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
+        </div>
+        <div>
+          <label for="forgotEndTime" class="block text-xs font-bold text-slate-700 mb-1">وقت الانصراف</label>
+          <input id="forgotEndTime" type="time" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button id="btnForgotCap24h" type="button" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold cursor-pointer">
+          قفل على 24 ساعة بالظبط
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btnCancelForgotCheckout" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">إلغاء</button>
+          <button id="btnConfirmForgotCheckout" type="button" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer">تأكيد الانصراف</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Rules Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl overflow-hidden">
+      <div class="px-5 py-4 bg-[#0B2545] text-white flex items-center justify-between">
+        <h3 class="font-extrabold text-base">إعدادات الأسعار وقواعد الحساب</h3>
+        <button id="btnCloseSettings" type="button" class="text-sky-200 hover:text-white text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="cfgNormalRate" class="block text-xs font-bold text-slate-700 mb-1">ساعة الصيدلي العادي (ج.م)</label>
+            <input id="cfgNormalRate" type="number" min="1" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold" />
+          </div>
+          <div>
+            <label for="cfgMastersRate" class="block text-xs font-bold text-slate-700 mb-1">ساعة الماجستير (ج.م)</label>
+            <input id="cfgMastersRate" type="number" min="1" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold" />
+          </div>
+          <div>
+            <label for="cfgMorningThreshold" class="block text-xs font-bold text-slate-700 mb-1">حد الصباحي للـ 8 ساعات (س)</label>
+            <input id="cfgMorningThreshold" type="number" step="0.5" min="1" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold" />
+          </div>
+          <div>
+            <label for="cfgMorningFullHours" class="block text-xs font-bold text-slate-700 mb-1">الساعات المحتسبة بعد الحد</label>
+            <input id="cfgMorningFullHours" type="number" step="0.5" min="1" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold" />
+          </div>
+          <div>
+            <label for="cfgEveningShort" class="block text-xs font-bold text-slate-700 mb-1">عيادات مسائية (3 – 5:30)</label>
+            <input id="cfgEveningShort" type="number" min="1" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold" />
+          </div>
+          <div>
+            <label for="cfgEveningFull" class="block text-xs font-bold text-slate-700 mb-1">عيادات مسائية (3 – 8 م)</label>
+            <input id="cfgEveningFull" type="number" min="1" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold" />
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          جميع الأسعار صافية وخالصة الضرائب: العادي 90 ج/س (الصباحي &gt; 6 س = 720 ج)، الماجستير 115 ج/س (الصباحي &gt; 6 س = 920 ج)، العيادات المسائية 270 / 540 ج، الليلي بالساعة.
+        </p>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+        <button id="btnResetSettings" type="button" class="text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">استعادة الافتراضي</button>
+        <button id="btnSaveSettings" type="button" class="px-5 py-2 rounded-xl bg-[#0B2545] text-white text-sm font-bold cursor-pointer">حفظ الإعدادات</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Clear Modal -->
+  <div id="confirmClearModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 class="font-extrabold text-base text-slate-900">تأكيد مسح السجل</h3>
+      <p class="text-sm text-slate-600">هل أنت متأكد من مسح جميع الأيام المسجلة؟ يفضل تحميل نسخة احتياطية أو ملف Excel قبل المسح.</p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btnCancelClear" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold cursor-pointer">إلغاء</button>
+        <button id="btnConfirmClear" type="button" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold cursor-pointer">مسح الكل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Drive Sync Modal -->
+  <div id="driveSyncModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl overflow-hidden">
+      <div class="px-5 py-4 bg-[#00A8E8] text-white flex items-center justify-between">
+        <h3 class="font-extrabold text-base">مزامنة النسخة الاحتياطية مع Google Drive</h3>
+        <button id="btnCloseDriveSync" type="button" class="text-white/80 hover:text-white text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+          <div class="text-xs font-bold text-slate-600">الرابط الحالي (Origin) لإضافته في Google Cloud:</div>
+          <div id="driveCurrentOrigin" class="text-xs font-mono font-bold text-sky-700 select-all" dir="ltr"></div>
+        </div>
+        <div>
+          <label for="driveClientIdInput" class="block text-xs font-bold text-slate-700 mb-1">Google OAuth Client ID:</label>
+          <div class="flex gap-2">
+            <input id="driveClientIdInput" type="text" dir="ltr" placeholder="xxxxxxxxxxxx-xxxx.apps.googleusercontent.com" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono bg-white" />
+            <button id="btnSaveDriveClientId" type="button" class="px-4 py-2 rounded-xl bg-[#0B2545] text-white text-xs font-bold cursor-pointer">حفظ</button>
+          </div>
+        </div>
+        <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+          <span class="text-xs font-bold text-slate-800">مزامنة تلقائية على Drive بعد كل انصراف أو تعديل</span>
+          <input id="chkAutoDriveSync" type="checkbox" class="w-4 h-4 accent-emerald-600 cursor-pointer" />
+        </label>
+        <div id="driveSyncStatus" class="text-xs font-bold text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+          جاهز للمزامنة — احفظ الـ Client ID ثم اضغط رفع أو استعادة.
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="btnDriveUpload" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold cursor-pointer">
+            رفع نسخة الآن على Drive
+          </button>
+          <button id="btnDriveRestore" type="button" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold cursor-pointer">
+            استعادة آخر نسخة من Drive
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 left-5 z-50 bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-xl shadow-lg"></div>
+
+  <script>
+    const STORAGE_KEY_ENTRIES = 'egyptair_pharma_entries_v1';
+    const STORAGE_KEY_CONFIG = 'egyptair_pharma_config_v1';
+    const STORAGE_KEY_ACTIVE = 'egyptair_pharma_active_punch_v1';
+
+    const DEFAULT_CONFIG = {
+      degree: 'normal',
+      normalRate: 90,
+      mastersRate: 115,
+      morningThreshold: 6,
+      morningFullHours: 8,
+      eveningShortPay: 270,
+      eveningFullPay: 540
+    };
+
+    let config = { ...DEFAULT_CONFIG };
+    let entries = [];
+    let activePunch = null; // { startMs, degree, confirmedBoundaries: [] }
+    let editingEntryId = null;
+    let punchTicker = null;
+
+    function loadState() {
+      try {
+        const savedCfg = localStorage.getItem(STORAGE_KEY_CONFIG);
+        if (savedCfg) config = { ...DEFAULT_CONFIG, ...JSON.parse(savedCfg) };
+      } catch (e) {}
+      try {
+        const savedEntries = localStorage.getItem(STORAGE_KEY_ENTRIES);
+        if (savedEntries) entries = JSON.parse(savedEntries);
+      } catch (e) {}
+      try {
+        const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE);
+        if (savedActive) activePunch = JSON.parse(savedActive);
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
+        localStorage.setItem(STORAGE_KEY_ENTRIES, JSON.stringify(entries));
+        if (activePunch) {
+          localStorage.setItem(STORAGE_KEY_ACTIVE, JSON.stringify(activePunch));
+        } else {
+          localStorage.removeItem(STORAGE_KEY_ACTIVE);
+        }
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3400);
+    }
+
+    function parseMinutes(timeStr) {
+      if (!timeStr || !timeStr.includes(':')) return 0;
+      const [h, m] = timeStr.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function calcHours(startStr, endStr, allowOvernight) {
+      const s = parseMinutes(startStr);
+      let e = parseMinutes(endStr);
+      if (allowOvernight && e <= s) {
+        e += 24 * 60;
+      } else if (!allowOvernight && e < s) {
+        return 0;
+      }
+      return Math.max(0, (e - s) / 60);
+    }
+
+    function getRateForDegree(deg) {
+      return deg === 'masters' ? config.mastersRate : config.normalRate;
+    }
+
+    function formatMoney(val) {
+      return Number(val || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م';
+    }
+
+    function formatHours(val) {
+      return Number(val || 0).toFixed(1) + ' س';
+    }
+
+    // Auto-split any [startMs, endMs] span across Morning (08:00-15:00), Evening (15:00-20:00), Night (20:00-08:00 next day)
+    function calculateAutoSplit(startMs, endMs, deg) {
+      const rate = getRateForDegree(deg);
+      const start = new Date(startMs);
+      const baseDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+
+      // Check overlap with a window [winStart, winEnd]
+      function overlapHours(wStart, wEnd) {
+        const s = Math.max(startMs, wStart);
+        const e = Math.min(endMs, wEnd);
+        return e > s ? (e - s) / 3600000 : 0;
+      }
+
+      let morningHours = 0;
+      let eveningHours = 0;
+      let nightHours = 0;
+
+      // Evaluate across day 0 and day +1 (supports up to 24h+ continuous shifts)
+      for (let d = -1; d <= 1; d++) {
+        const day0 = new Date(baseDay.getTime() + d * 86400000);
+        const t08 = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate(), 8, 0, 0).getTime();
+        const t15 = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate(), 15, 0, 0).getTime();
+        const t20 = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate(), 20, 0, 0).getTime();
+        const tNext08 = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate() + 1, 8, 0, 0).getTime();
+
+        morningHours += overlapHours(t08, t15);
+        eveningHours += overlapHours(t15, t20);
+        nightHours += overlapHours(t20, tNext08);
+      }
+
+      const hasMorning = morningHours > 0.01;
+      let morningPay = 0;
+      if (hasMorning) {
+        if (morningHours > config.morningThreshold) {
+          morningPay = config.morningFullHours * rate;
+        } else {
+          morningPay = Math.round(morningHours * rate * 100) / 100;
+        }
+      }
+
+      const hasEvening = eveningHours > 0.01;
+      let eveningPay = 0;
+      let eveningLabel = '';
+      if (hasEvening) {
+        if (eveningHours >= 4.25) {
+          eveningPay = config.eveningFullPay;
+          eveningLabel = '3:00–8:00 م';
+        } else if (eveningHours >= 2.25 && eveningHours <= 3.0) {
+          eveningPay = config.eveningShortPay;
+          eveningLabel = '3:00–5:30 م';
+        } else {
+          eveningPay = Math.round(eveningHours * rate * 100) / 100;
+          eveningLabel = `${eveningHours.toFixed(1)} س مسائي`;
+        }
+      }
+
+      const hasNight = nightHours > 0.01;
+      const nightPay = hasNight ? Math.round(nightHours * rate * 100) / 100 : 0;
+
+      const totalHours = morningHours + eveningHours + nightHours;
+      const totalPay = morningPay + eveningPay + nightPay;
+
+      return {
+        degree: deg,
+        rate,
+        hasMorning, morningHours, morningPay,
+        hasEvening, eveningHours, eveningPay, eveningLabel,
+        hasNight, nightHours, nightPay,
+        totalHours, totalPay
+      };
+    }
+
+    function formatHMS(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function checkShiftBoundaries(nowMs) {
+      if (!activePunch) return;
+      const start = new Date(activePunch.startMs);
+      const boundaries = [
+        { key: '15:00', hour: 15, min: 0, title: 'انتهى الشفت الصباحي (3:00 م)', desc: 'هل أنت مستمر في العيادات المسائية؟' },
+        { key: '17:30', hour: 17, min: 30, title: 'انتهت الفترة الأولى للعيادات (5:30 م)', desc: 'هل أنت مستمر حتى الساعة 8:00 م؟' },
+        { key: '20:00', hour: 20, min: 0, title: 'انتهت العيادات المسائية (8:00 م)', desc: 'هل أنت مستمر في الشفت الليلي (حتى 8 ص)؟' }
+      ];
+
+      const confirmed = activePunch.confirmedBoundaries || [];
+      for (const b of boundaries) {
+        const bTime = new Date(start.getFullYear(), start.getMonth(), start.getDate(), b.hour, b.min, 0).getTime();
+        if (activePunch.startMs < bTime && nowMs >= bTime && !confirmed.includes(b.key)) {
+          const banner = document.getElementById('continueBanner');
+          banner.dataset.boundaryKey = b.key;
+          banner.dataset.boundaryTime = String(bTime);
+          document.getElementById('continueBannerTitle').textContent = b.title;
+          document.getElementById('continueBannerDesc').textContent = b.desc;
+          banner.classList.remove('hidden');
+          return;
+        }
+      }
+      document.getElementById('continueBanner').classList.add('hidden');
+    }
+
+    function renderPunchUI() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      document.getElementById('headerDateText').textContent = `${dd}/${mm}`;
+      document.getElementById('punchDateDisplay').textContent = `${dd}/${mm}`;
+
+      const ringProg = document.getElementById('ringProgress');
+      const dot = document.getElementById('ringStatusDot');
+      const label = document.getElementById('ringStatusLabel');
+      const title = document.getElementById('punchMainTitle');
+      const startDisp = document.getElementById('punchStartTimeDisplay');
+      const elapsedDisp = document.getElementById('punchElapsedDisplay');
+      const fpBtn = document.getElementById('btnFingerprintPunch');
+      const fpSvg = document.getElementById('fingerprintSvg');
+      const cancelBtn = document.getElementById('btnCancelPunch');
+      const badge = document.getElementById('liveActiveBadge');
+
+      if (!activePunch) {
+        ringProg.style.strokeDashoffset = '289';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        label.textContent = 'جاهز للبصمة';
+        title.textContent = 'اضغط البصمة لبدء اليوم';
+        startDisp.textContent = '--:--';
+        elapsedDisp.textContent = '00:00:00';
+        fpBtn.classList.add('fingerprint-pulse');
+        fpSvg.className = 'w-12 h-12 text-[#00A8E8]';
+        cancelBtn.classList.add('hidden');
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600';
+        badge.textContent = 'غير نشط';
+
+        document.getElementById('liveMorningPay').textContent = '0 ج.م';
+        document.getElementById('liveMorningHrs').textContent = '0.0 ساعة';
+        document.getElementById('liveEveningPay').textContent = '0 ج.م';
+        document.getElementById('liveEveningHrs').textContent = '—';
+        document.getElementById('liveNightPay').textContent = '0 ج.م';
+        document.getElementById('liveNightHrs').textContent = '0.0 ساعة';
+        document.getElementById('liveTotalPay').textContent = '0 ج.م';
+        document.getElementById('liveTotalHrs').textContent = '0.0 ساعة';
+        document.getElementById('continueBanner').classList.add('hidden');
+        document.getElementById('forgotPunchBanner').classList.add('hidden');
+        return;
+      }
+
+      const nowMs = Date.now();
+      const elapsedMs = Math.max(0, nowMs - activePunch.startMs);
+      const startObj = new Date(activePunch.startMs);
+      const hhStr = String(startObj.getHours()).padStart(2, '0');
+      const mmStr = String(startObj.getMinutes()).padStart(2, '0');
+
+      const pct = Math.min(1, elapsedMs / (24 * 3600000));
+      ringProg.style.strokeDashoffset = String(289 * (1 - pct));
+
+      dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+      label.textContent = 'الشفت نشط (اضغط البصمة للانصراف)';
+      title.textContent = 'بدأ الشفت';
+      startDisp.textContent = `${hhStr}:${mmStr}`;
+      elapsedDisp.textContent = formatHMS(elapsedMs);
+      fpBtn.classList.remove('fingerprint-pulse');
+      fpSvg.className = 'w-12 h-12 text-emerald-600';
+      cancelBtn.classList.remove('hidden');
+      badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
+      badge.textContent = 'شغال الآن';
+
+      const split = calculateAutoSplit(activePunch.startMs, nowMs, config.degree);
+      document.getElementById('liveMorningPay').textContent = formatMoney(split.morningPay);
+      document.getElementById('liveMorningHrs').textContent = `${split.morningHours.toFixed(1)} ساعة`;
+      document.getElementById('liveEveningPay').textContent = formatMoney(split.eveningPay);
+      document.getElementById('liveEveningHrs').textContent = split.hasEvening ? split.eveningLabel : '—';
+      document.getElementById('liveNightPay').textContent = formatMoney(split.nightPay);
+      document.getElementById('liveNightHrs').textContent = `${split.nightHours.toFixed(1)} ساعة`;
+      document.getElementById('liveTotalPay').textContent = formatMoney(split.totalPay);
+      document.getElementById('liveTotalHrs').textContent = `${split.totalHours.toFixed(1)} ساعة`;
+
+      checkShiftBoundaries(nowMs);
+      const isOver24h = elapsedMs >= 24 * 3600000;
+      document.getElementById('forgotPunchBanner').classList.toggle('hidden', !isOver24h);
+    }
+
+    function startTicker() {
+      clearInterval(punchTicker);
+      if (activePunch) {
+        punchTicker = setInterval(renderPunchUI, 1000);
+      }
+    }
+
+    function mergeOrAddEntry(newItem) {
+      const existingIdx = entries.findIndex(e => e.date === newItem.date);
+      if (existingIdx !== -1) {
+        const ex = entries[existingIdx];
+        const rate = getRateForDegree(newItem.degree || ex.degree);
+
+        const hasMorning = Boolean(ex.hasMorning || newItem.hasMorning);
+        const morningHours = (ex.morningHours || 0) + (newItem.morningHours || 0);
+        let morningPay = 0;
+        if (hasMorning) {
+          morningPay = morningHours > config.morningThreshold
+            ? config.morningFullHours * rate
+            : Math.round(morningHours * rate * 100) / 100;
+        }
+
+        const hasEvening = Boolean(ex.hasEvening || newItem.hasEvening);
+        let eveningHours = ex.eveningHours || 0;
+        let eveningPay = ex.eveningPay || 0;
+        let eveningLabel = ex.eveningLabel || '';
+        if (newItem.hasEvening) {
+          if (!ex.hasEvening) {
+            eveningHours = newItem.eveningHours;
+            eveningPay = newItem.eveningPay;
+            eveningLabel = newItem.eveningLabel;
+          } else {
+            eveningHours = Math.min(5, (ex.eveningHours || 0) + (newItem.eveningHours || 0));
+            eveningPay = eveningHours >= 4.25 ? config.eveningFullPay : Math.min(config.eveningFullPay, (ex.eveningPay || 0) + (newItem.eveningPay || 0));
+            eveningLabel = eveningHours >= 4.25 ? '3:00–8:00 م' : (newItem.eveningLabel || ex.eveningLabel);
+          }
+        }
+
+        const hasNight = Boolean(ex.hasNight || newItem.hasNight);
+        const nightHours = (ex.nightHours || 0) + (newItem.nightHours || 0);
+        const nightPay = hasNight ? Math.round(nightHours * rate * 100) / 100 : 0;
+
+        const combinedNotes = [ex.notes, newItem.notes].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' | ');
+
+        entries[existingIdx] = {
+          ...ex,
+          degree: newItem.degree || ex.degree,
+          rate,
+          hasMorning, morningHours, morningPay,
+          hasEvening, eveningHours, eveningPay, eveningLabel,
+          hasNight, nightHours, nightPay,
+          totalHours: morningHours + eveningHours + nightHours,
+          totalPay: morningPay + eveningPay + nightPay,
+          notes: combinedNotes
+        };
+        return { merged: true, entry: entries[existingIdx] };
+      } else {
+        entries.push(newItem);
+        return { merged: false, entry: newItem };
+      }
+    }
+
+    function openForgotCheckoutModal() {
+      if (!activePunch) return;
+      const cap = new Date(activePunch.startMs + 24 * 3600000);
+      document.getElementById('forgotEndDate').value = `${cap.getFullYear()}-${String(cap.getMonth() + 1).padStart(2, '0')}-${String(cap.getDate()).padStart(2, '0')}`;
+      document.getElementById('forgotEndTime').value = `${String(cap.getHours()).padStart(2, '0')}:${String(cap.getMinutes()).padStart(2, '0')}`;
+      document.getElementById('forgotCheckoutModal').classList.remove('hidden');
+    }
+
+    function finishPunchAt(endMs, customNote) {
+      if (!activePunch) return;
+      const startObj = new Date(activePunch.startMs);
+      const dateStr = `${startObj.getFullYear()}-${String(startObj.getMonth() + 1).padStart(2, '0')}-${String(startObj.getDate()).padStart(2, '0')}`;
+      const split = calculateAutoSplit(activePunch.startMs, endMs, config.degree);
+
+      if (split.totalHours < 0.02) {
+        showToast('المدة قصيرة جداً — يمكنك تعديل وقت الحضور أو الانتظار');
+        return;
+      }
+
+      const result = mergeOrAddEntry({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        date: dateStr,
+        notes: customNote || 'بصمة حضور وانصراف',
+        ...split
+      });
+
+      activePunch = null;
+      clearInterval(punchTicker);
+      saveState();
+      renderPunchUI();
+      renderTableAndKPIs();
+      if (typeof window._triggerAutoDriveSync === 'function') window._triggerAutoDriveSync();
+      showToast(result.merged
+        ? `تم دمج الشفت مع سجل يوم ${dateStr} — الإجمالي ${formatMoney(result.entry.totalPay)}`
+        : `تم تسجيل الانصراف بنجاح — الإجمالي ${formatMoney(result.entry.totalPay)}`);
+    }
+
+    function handleFingerprintTap() {
+      if (!activePunch) {
+        activePunch = {
+          startMs: Date.now(),
+          degree: config.degree,
+          confirmedBoundaries: []
+        };
+        saveState();
+        startTicker();
+        renderPunchUI();
+        showToast('تم تسجيل بصمة الحضور — بالتوفيق في شفتك!');
+      } else {
+        const elapsedMs = Date.now() - activePunch.startMs;
+        if (elapsedMs >= 24 * 3600000) {
+          openForgotCheckoutModal();
+        } else {
+          finishPunchAt(Date.now(), 'بصمة حضور وانصراف');
+        }
+      }
+    }
+
+    function computeCurrentForm() {
+      const deg = document.getElementById('entryDegree').value;
+      const rate = getRateForDegree(deg);
+
+      const hasMorning = document.getElementById('chkMorning').checked;
+      let morningHours = 0, morningPay = 0;
+      if (hasMorning) {
+        const ms = document.getElementById('morningStart').value;
+        const me = document.getElementById('morningEnd').value;
+        morningHours = calcHours(ms, me, false);
+        morningPay = morningHours > config.morningThreshold
+          ? config.morningFullHours * rate
+          : Math.round(morningHours * rate * 100) / 100;
+      }
+
+      const hasEvening = document.getElementById('chkEvening').checked;
+      let eveningHours = 0, eveningPay = 0, eveningLabel = '';
+      if (hasEvening) {
+        const preset = document.querySelector('input[name="eveningPreset"]:checked').value;
+        if (preset === 'short') {
+          eveningHours = 2.5;
+          eveningPay = config.eveningShortPay;
+          eveningLabel = '3:00–5:30 م';
+        } else if (preset === 'full') {
+          eveningHours = 5.0;
+          eveningPay = config.eveningFullPay;
+          eveningLabel = '3:00–8:00 م';
+        } else {
+          const es = document.getElementById('eveningStart').value;
+          const ee = document.getElementById('eveningEnd').value;
+          eveningHours = calcHours(es, ee, false);
+          eveningPay = Math.round(eveningHours * rate * 100) / 100;
+          eveningLabel = `${es}–${ee} (${eveningHours.toFixed(1)} س)`;
+        }
+      }
+
+      const hasNight = document.getElementById('chkNight').checked;
+      let nightHours = 0, nightPay = 0;
+      if (hasNight) {
+        const ns = document.getElementById('nightStart').value;
+        const ne = document.getElementById('nightEnd').value;
+        nightHours = calcHours(ns, ne, true);
+        nightPay = Math.round(nightHours * rate * 100) / 100;
+      }
+
+      return {
+        degree: deg, rate,
+        hasMorning, morningHours, morningPay,
+        hasEvening, eveningHours, eveningPay, eveningLabel,
+        hasNight, nightHours, nightPay,
+        totalHours: morningHours + eveningHours + nightHours,
+        totalPay: morningPay + eveningPay + nightPay
+      };
+    }
+
+    function updateFormPreview() {
+      const chkM = document.getElementById('chkMorning').checked;
+      const chkE = document.getElementById('chkEvening').checked;
+      const chkN = document.getElementById('chkNight').checked;
+
+      document.getElementById('morningInputs').className = chkM ? 'space-y-3' : 'space-y-3 opacity-50 pointer-events-none';
+      document.getElementById('cardMorning').className = chkM
+        ? 'rounded-2xl border-2 border-sky-300 bg-sky-50/40 p-4 flex flex-col justify-between transition'
+        : 'rounded-2xl border-2 border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between transition';
+
+      document.getElementById('eveningInputs').className = chkE ? 'space-y-2.5' : 'space-y-2.5 opacity-50 pointer-events-none';
+      document.getElementById('cardEvening').className = chkE
+        ? 'rounded-2xl border-2 border-amber-300 bg-amber-50/40 p-4 flex flex-col justify-between transition'
+        : 'rounded-2xl border-2 border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between transition';
+
+      document.getElementById('nightInputs').className = chkN ? 'space-y-3' : 'space-y-3 opacity-50 pointer-events-none';
+      document.getElementById('cardNight').className = chkN
+        ? 'rounded-2xl border-2 border-indigo-300 bg-indigo-50/40 p-4 flex flex-col justify-between transition'
+        : 'rounded-2xl border-2 border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between transition';
+
+      const preset = document.querySelector('input[name="eveningPreset"]:checked').value;
+      document.getElementById('eveningCustomBox').classList.toggle('hidden', preset !== 'custom');
+
+      document.getElementById('lblEveningShort').textContent = formatMoney(config.eveningShortPay);
+      document.getElementById('lblEveningFull').textContent = formatMoney(config.eveningFullPay);
+
+      const res = computeCurrentForm();
+
+      const mBadge = document.getElementById('morningRuleBadge');
+      if (res.morningHours > config.morningThreshold) {
+        mBadge.className = 'text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800';
+        mBadge.textContent = `${res.morningHours.toFixed(1)} س (أكتر من ${config.morningThreshold} س ← يحسب ${config.morningFullHours} س × ${res.rate})`;
+      } else {
+        mBadge.className = 'text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-800';
+        mBadge.textContent = `${res.morningHours.toFixed(1)} س × ${res.rate} ج.م`;
+      }
+
+      document.getElementById('nightRuleBadge').textContent = `${res.nightHours.toFixed(1)} ساعة × ${res.rate} ج.م`;
+      document.getElementById('previewMorningPay').textContent = formatMoney(res.morningPay);
+      document.getElementById('previewEveningPay').textContent = formatMoney(res.eveningPay);
+      document.getElementById('previewNightPay').textContent = formatMoney(res.nightPay);
+      document.getElementById('previewTotalPay').textContent = formatMoney(res.totalPay);
+      document.getElementById('previewTotalHours').textContent = `(${res.totalHours.toFixed(1)} ساعة)`;
+    }
+
+    function syncDegreeButtons() {
+      const btnN = document.getElementById('btnDegreeNormal');
+      const btnM = document.getElementById('btnDegreeMasters');
+      btnN.textContent = `صيدلي عادي (${config.normalRate} ج/س)`;
+      btnM.textContent = `ماجستير (${config.mastersRate} ج/س)`;
+
+      if (config.degree === 'normal') {
+        btnN.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-white text-[#0B2545]';
+        btnM.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer text-white hover:bg-white/15';
+      } else {
+        btnM.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-white text-[#0B2545]';
+        btnN.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer text-white hover:bg-white/15';
+      }
+      document.getElementById('entryDegree').value = config.degree;
+
+      const sel = document.getElementById('entryDegree');
+      sel.options[0].text = `عادي (${config.normalRate} ج/س)`;
+      sel.options[1].text = `ماجستير (${config.mastersRate} ج/س)`;
+    }
+
+    function getDefaultPayrollMonth(refDate) {
+      const d = refDate || new Date();
+      let y = d.getFullYear();
+      let m = d.getMonth() + 1; // 1-12
+      // From day 26 onwards, work counts toward next month's payroll cycle
+      if (d.getDate() >= 26) {
+        m += 1;
+        if (m > 12) { m = 1; y += 1; }
+      }
+      return `${y}-${String(m).padStart(2, '0')}`;
+    }
+
+    function getPayrollRange(monthStr) {
+      if (!monthStr || !monthStr.includes('-')) return null;
+      const [y, m] = monthStr.split('-').map(Number);
+      let prevY = y, prevM = m - 1;
+      if (prevM < 1) { prevM = 12; prevY -= 1; }
+      const startDate = `${prevY}-${String(prevM).padStart(2, '0')}-26`;
+      const endDate = `${y}-${String(m).padStart(2, '0')}-25`;
+      return { startDate, endDate };
+    }
+
+    function shiftPayrollMonth(delta) {
+      const el = document.getElementById('filterMonth');
+      const cur = el.value || getDefaultPayrollMonth(new Date());
+      const [y, m] = cur.split('-').map(Number);
+      const dt = new Date(y, m - 1 + delta, 1);
+      el.value = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+      renderTableAndKPIs();
+    }
+
+    function getFilteredEntries() {
+      const m = document.getElementById('filterMonth').value;
+      const badge = document.getElementById('payrollCycleRangeBadge');
+      if (!m) {
+        if (badge) badge.textContent = 'كل السجلات';
+        return [...entries].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      }
+      const range = getPayrollRange(m);
+      if (badge && range) {
+        badge.textContent = `من ${range.startDate} إلى ${range.endDate}`;
+      }
+      const list = entries.filter(e => e.date && e.date >= range.startDate && e.date <= range.endDate);
+      return list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function renderTableAndKPIs() {
+      const list = getFilteredEntries();
+      let sumMH = 0, sumMP = 0, sumEC = 0, sumEP = 0, sumNH = 0, sumNP = 0, sumTH = 0, sumTP = 0;
+
+      const tbody = document.getElementById('entriesTableBody');
+      const tfoot = document.getElementById('entriesTableFoot');
+
+      if (list.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-10 text-center text-slate-400 text-sm">
+              لا توجد شفتات مسجلة بعد. اضغط البصمة بالأعلى لبدء اليوم أو استخدم التسجيل اليدوي.
+            </td>
+          </tr>`;
+        tfoot.classList.add('hidden');
+      } else {
+        tbody.innerHTML = list.map(item => {
+          sumMH += item.morningHours || 0;
+          sumMP += item.morningPay || 0;
+          if (item.hasEvening) sumEC += 1;
+          sumEP += item.eveningPay || 0;
+          sumNH += item.nightHours || 0;
+          sumNP += item.nightPay || 0;
+          sumTH += item.totalHours || 0;
+          sumTP += item.totalPay || 0;
+
+          const degBadge = item.degree === 'masters'
+            ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">ماجستير</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">عادي</span>';
+
+          const mCell = item.hasMorning
+            ? `<div class="font-bold text-sky-900">${formatMoney(item.morningPay)}</div><div class="text-xs text-slate-500">${item.morningHours.toFixed(1)} س</div>`
+            : '<span class="text-slate-300">—</span>';
+
+          const eCell = item.hasEvening
+            ? `<div class="font-bold text-amber-800">${formatMoney(item.eveningPay)}</div><div class="text-xs text-slate-500">${item.eveningLabel}</div>`
+            : '<span class="text-slate-300">—</span>';
+
+          const nCell = item.hasNight
+            ? `<div class="font-bold text-indigo-900">${formatMoney(item.nightPay)}</div><div class="text-xs text-slate-500">${item.nightHours.toFixed(1)} س</div>`
+            : '<span class="text-slate-300">—</span>';
+
+          const notesHtml = item.notes ? `<div class="text-xs text-slate-400 mt-0.5">${escapeHtml(item.notes)}</div>` : '';
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">${item.date}${notesHtml}</td>
+              <td class="py-3 px-3">${degBadge}</td>
+              <td class="py-3 px-4 bg-sky-50/30">${mCell}</td>
+              <td class="py-3 px-4 bg-amber-50/30">${eCell}</td>
+              <td class="py-3 px-4 bg-indigo-50/30">${nCell}</td>
+              <td class="py-3 px-4 bg-emerald-50/40">
+                <div class="font-extrabold text-emerald-700">${formatMoney(item.totalPay)}</div>
+                <div class="text-xs text-slate-500">${item.totalHours.toFixed(1)} س</div>
+              </td>
+              <td class="py-3 px-3 text-center no-print whitespace-nowrap">
+                <button type="button" data-edit-id="${item.id}" class="p-1.5 rounded-lg text-sky-600 hover:bg-sky-50 transition cursor-pointer" title="تعديل">
+                  <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+                  </svg>
+                </button>
+                <button type="button" data-delete-id="${item.id}" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition cursor-pointer" title="حذف">
+                  <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                  </svg>
+                </button>
+              </td>
+            </tr>`;
+        }).join('');
+
+        tfoot.classList.remove('hidden');
+        document.getElementById('footMorning').textContent = formatMoney(sumMP);
+        document.getElementById('footEvening').textContent = formatMoney(sumEP);
+        document.getElementById('footNight').textContent = formatMoney(sumNP);
+        document.getElementById('footTotal').textContent = formatMoney(sumTP);
+      }
+
+      document.getElementById('tableCountBadge').textContent = `${list.length} سجل`;
+      document.getElementById('kpiMorningHours').textContent = formatHours(sumMH);
+      document.getElementById('kpiMorningPay').textContent = formatMoney(sumMP);
+      document.getElementById('kpiEveningCount').textContent = `${sumEC} عيادة`;
+      document.getElementById('kpiEveningPay').textContent = formatMoney(sumEP);
+      document.getElementById('kpiNightHours').textContent = formatHours(sumNH);
+      document.getElementById('kpiNightPay').textContent = formatMoney(sumNP);
+      document.getElementById('kpiTotalHours').textContent = formatHours(sumTH);
+      document.getElementById('kpiTotalPay').textContent = formatMoney(sumTP);
+      document.getElementById('kpiTotalDays').textContent = `${list.length} أيام مسجلة`;
+    }
+
+    function exitEditMode() {
+      editingEntryId = null;
+      document.getElementById('btnAddEntryLabel').textContent = 'إضافة للسجل';
+      document.getElementById('btnCancelEditEntry').classList.add('hidden');
+      document.getElementById('entryNotes').value = '';
+    }
+
+    function startEditEntry(id) {
+      const item = entries.find(e => e.id === id);
+      if (!item) return;
+      editingEntryId = id;
+      document.getElementById('entryDate').value = item.date;
+      document.getElementById('entryDegree').value = item.degree || config.degree;
+      document.getElementById('entryNotes').value = item.notes || '';
+
+      document.getElementById('chkMorning').checked = Boolean(item.hasMorning);
+      if (item.hasMorning) {
+        document.getElementById('morningStart').value = '08:00';
+        const mEndMin = 8 * 60 + Math.round((item.morningHours || 7) * 60);
+        document.getElementById('morningEnd').value = `${String(Math.min(23, Math.floor(mEndMin / 60))).padStart(2, '0')}:${String(mEndMin % 60).padStart(2, '0')}`;
+      }
+
+      document.getElementById('chkEvening').checked = Boolean(item.hasEvening);
+      if (item.hasEvening) {
+        if (item.eveningPay === config.eveningShortPay) {
+          document.querySelector('input[name="eveningPreset"][value="short"]').checked = true;
+        } else if (item.eveningPay === config.eveningFullPay) {
+          document.querySelector('input[name="eveningPreset"][value="full"]').checked = true;
+        } else {
+          document.querySelector('input[name="eveningPreset"][value="custom"]').checked = true;
+        }
+      }
+
+      document.getElementById('chkNight').checked = Boolean(item.hasNight);
+      if (item.hasNight) {
+        document.getElementById('nightStart').value = '20:00';
+        const nEndMin = (20 * 60 + Math.round((item.nightHours || 12) * 60)) % (24 * 60);
+        document.getElementById('nightEnd').value = `${String(Math.floor(nEndMin / 60)).padStart(2, '0')}:${String(nEndMin % 60).padStart(2, '0')}`;
+      }
+
+      updateFormPreview();
+      document.getElementById('btnAddEntryLabel').textContent = 'حفظ التعديل';
+      document.getElementById('btnCancelEditEntry').classList.remove('hidden');
+      document.getElementById('manualEntrySection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast(`جاري تعديل سجل يوم ${item.date}`);
+    }
+
+    function addEntry() {
+      const dateVal = document.getElementById('entryDate').value;
+      if (!dateVal) {
+        showToast('من فضلك اختر التاريخ أولاً');
+        return;
+      }
+      const res = computeCurrentForm();
+      if (!res.hasMorning && !res.hasEvening && !res.hasNight) {
+        showToast('اختر شفت واحد على الأقل لإضافته');
+        return;
+      }
+      const notes = document.getElementById('entryNotes').value.trim();
+
+      if (editingEntryId) {
+        const idx = entries.findIndex(e => e.id === editingEntryId);
+        if (idx !== -1) {
+          entries[idx] = { id: editingEntryId, date: dateStrFix(dateVal), notes, ...res };
+        }
+        exitEditMode();
+        saveState();
+        renderTableAndKPIs();
+        if (typeof window._triggerAutoDriveSync === 'function') window._triggerAutoDriveSync();
+        showToast('تم حفظ تعديل اليوم بنجاح');
+        return;
+      }
+
+      const result = mergeOrAddEntry({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        date: dateStrFix(dateVal),
+        notes,
+        ...res
+      });
+      saveState();
+      renderTableAndKPIs();
+      document.getElementById('entryNotes').value = '';
+      if (typeof window._triggerAutoDriveSync === 'function') window._triggerAutoDriveSync();
+      showToast(result.merged ? `تم دمج الشفت مع سجل يوم ${dateVal}` : 'تمت إضافة اليوم بنجاح');
+    }
+
+    function copyWhatsAppSummary() {
+      const list = getFilteredEntries();
+      if (list.length === 0) {
+        showToast('لا توجد بيانات في هذه الدورة لنسخها');
+        return;
+      }
+      const mVal = document.getElementById('filterMonth').value;
+      const range = getPayrollRange(mVal);
+      const periodLabel = range ? `من ${range.startDate} إلى ${range.endDate}` : 'كل السجلات';
+
+      const totals = list.reduce((acc, item) => {
+        acc.mh += item.morningHours || 0;
+        acc.mp += item.morningPay || 0;
+        if (item.hasEvening) acc.ec += 1;
+        acc.ep += item.eveningPay || 0;
+        acc.nh += item.nightHours || 0;
+        acc.np += item.nightPay || 0;
+        acc.th += item.totalHours || 0;
+        acc.tp += item.totalPay || 0;
+        return acc;
+      }, { mh: 0, mp: 0, ec: 0, ep: 0, nh: 0, np: 0, th: 0, tp: 0 });
+
+      const text = [
+        `ملخص شفتات مستشفى مصر للطيران (${periodLabel})`,
+        `عدد الأيام المسجلة: ${list.length} يوم`,
+        `• الصباحي: ${totals.mh.toFixed(1)} ساعة — ${formatMoney(totals.mp)}`,
+        `• العيادات المسائية: ${totals.ec} عيادة — ${formatMoney(totals.ep)}`,
+        `• الليلي: ${totals.nh.toFixed(1)} ساعة — ${formatMoney(totals.np)}`,
+        `——————————`,
+        `إجمالي الساعات: ${totals.th.toFixed(1)} ساعة`,
+        `الصافي (خالص الضرائب): ${formatMoney(totals.tp)}`
+      ].join('\n');
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('تم نسخ الملخص — جاهز للصق في واتساب')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ الملخص — جاهز للصق في واتساب');
+      } catch (e) {
+        showToast('تعذر النسخ التلقائي');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function printPayslip() {
+      const mVal = document.getElementById('filterMonth').value;
+      const range = getPayrollRange(mVal);
+      const periodLabel = range ? `دورة المرتب: من ${range.startDate} إلى ${range.endDate}` : 'كشف جميع السجلات';
+      document.getElementById('printCycleText').textContent = `${periodLabel} | جميع المبالغ صافية وخالصة الضرائب`;
+      window.print();
+    }
+
+    function dateStrFix(d) { return d; }
+
+    function exportToExcel() {
+      const list = getFilteredEntries();
+      if (list.length === 0) {
+        showToast('لا توجد بيانات لتصديرها');
+        return;
+      }
+
+      const rows = list.map(item => ({
+        'التاريخ': item.date,
+        'الدرجة': item.degree === 'masters' ? 'ماجستير' : 'عادي',
+        'ساعات الصباحي': item.hasMorning ? Number(item.morningHours.toFixed(2)) : 0,
+        'أجر الصباحي (ج.م)': item.morningPay || 0,
+        'العيادات المسائية': item.hasEvening ? item.eveningLabel : '—',
+        'أجر العيادات (ج.م)': item.eveningPay || 0,
+        'ساعات الليلي': item.hasNight ? Number(item.nightHours.toFixed(2)) : 0,
+        'أجر الليلي (ج.م)': item.nightPay || 0,
+        'إجمالي الساعات': Number(item.totalHours.toFixed(2)),
+        'الإجمالي (ج.م)': item.totalPay || 0,
+        'ملاحظات': item.notes || ''
+      }));
+
+      const totals = list.reduce((acc, item) => {
+        acc.mh += item.morningHours || 0;
+        acc.mp += item.morningPay || 0;
+        acc.ep += item.eveningPay || 0;
+        acc.nh += item.nightHours || 0;
+        acc.np += item.nightPay || 0;
+        acc.th += item.totalHours || 0;
+        acc.tp += item.totalPay || 0;
+        return acc;
+      }, { mh: 0, mp: 0, ep: 0, nh: 0, np: 0, th: 0, tp: 0 });
+
+      rows.push({
+        'التاريخ': 'الإجمالي',
+        'الدرجة': '',
+        'ساعات الصباحي': Number(totals.mh.toFixed(2)),
+        'أجر الصباحي (ج.م)': totals.mp,
+        'العيادات المسائية': '',
+        'أجر العيادات (ج.م)': totals.ep,
+        'ساعات الليلي': Number(totals.nh.toFixed(2)),
+        'أجر الليلي (ج.م)': totals.np,
+        'إجمالي الساعات': Number(totals.th.toFixed(2)),
+        'الإجمالي (ج.م)': totals.tp,
+        'ملاحظات': ''
+      });
+
+      if (typeof XLSX !== 'undefined') {
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        wb.Workbook = { Views: [{ RTL: true }] };
+        XLSX.utils.book_append_sheet(wb, ws, 'سجل الشفتات');
+        const mVal = document.getElementById('filterMonth').value;
+        const range = getPayrollRange(mVal);
+        const monthTag = range ? `${range.startDate}_الى_${range.endDate}` : 'الكل';
+        XLSX.writeFile(wb, `مرتب_صيدلية_مصر_للطيران_${monthTag}.xlsx`);
+        showToast('تم تصدير ملف Excel بنجاح');
+      } else {
+        const headers = Object.keys(rows[0]);
+        const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(','))].join('\n');
+        downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), 'egyptair_shifts.csv');
+        showToast('تم تصدير ملف CSV بنجاح');
+      }
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportBackupJson() {
+      const payload = { app: 'egyptair-pharmacy-shifts', exportedAt: new Date().toISOString(), config, entries };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `egyptair_shifts_backup_${new Date().toISOString().slice(0, 10)}.json`);
+      showToast('تم حفظ النسخة الاحتياطية — يمكنك رفعها الآن على Google Drive');
+    }
+
+    function restoreBackupJson(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.entries)) {
+            entries = data.entries;
+            if (data.config) config = { ...DEFAULT_CONFIG, ...data.config };
+            saveState();
+            syncDegreeButtons();
+            updateFormPreview();
+            renderPunchUI();
+            renderTableAndKPIs();
+            showToast('تمت استعادة النسخة الاحتياطية بنجاح');
+          } else {
+            showToast('ملف النسخة الاحتياطية غير صالح');
+          }
+        } catch (err) {
+          showToast('تعذر قراءة الملف');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function loadSampleData() {
+      const curCycle = document.getElementById('filterMonth').value || getDefaultPayrollMonth(new Date());
+      const range = getPayrollRange(curCycle);
+      const [sy, sm] = range.startDate.split('-');
+      const [ey, em] = range.endDate.split('-');
+      const deg = config.degree;
+      const rate = getRateForDegree(deg);
+
+      entries = [
+        {
+          id: 'smp1', date: `${sy}-${sm}-27`, degree: deg, rate,
+          hasMorning: true, morningHours: 7, morningPay: 8 * rate,
+          hasEvening: true, eveningHours: 2.5, eveningPay: config.eveningShortPay, eveningLabel: '3:00–5:30 م',
+          hasNight: false, nightHours: 0, nightPay: 0,
+          totalHours: 9.5, totalPay: 8 * rate + config.eveningShortPay, notes: 'بداية دورة المرتب (بعد يوم 26)'
+        },
+        {
+          id: 'smp2', date: `${ey}-${em}-03`, degree: deg, rate,
+          hasMorning: true, morningHours: 7, morningPay: 8 * rate,
+          hasEvening: true, eveningHours: 5, eveningPay: config.eveningFullPay, eveningLabel: '3:00–8:00 م',
+          hasNight: true, nightHours: 12, nightPay: 12 * rate,
+          totalHours: 24, totalPay: 8 * rate + config.eveningFullPay + 12 * rate, notes: 'يوم كامل 24 ساعة'
+        },
+        {
+          id: 'smp3', date: `${ey}-${em}-05`, degree: deg, rate,
+          hasMorning: false, morningHours: 0, morningPay: 0,
+          hasEvening: true, eveningHours: 5, eveningPay: config.eveningFullPay, eveningLabel: '3:00–8:00 م',
+          hasNight: false, nightHours: 0, nightPay: 0,
+          totalHours: 5, totalPay: config.eveningFullPay, notes: 'عيادة مسائية كاملة'
+        }
+      ];
+      saveState();
+      renderTableAndKPIs();
+      showToast('تم تحميل بيانات تجريبية داخل دورة المرتب الحالية');
+    }
+
+    function init() {
+      loadState();
+      const todayStr = new Date().toISOString().slice(0, 10);
+      document.getElementById('entryDate').value = todayStr;
+      document.getElementById('filterMonth').value = getDefaultPayrollMonth(new Date());
+
+      syncDegreeButtons();
+      updateFormPreview();
+      renderPunchUI();
+      startTicker();
+      renderTableAndKPIs();
+
+      // Jump to manual forgotten-day entry
+      document.getElementById('btnJumpManual').addEventListener('click', () => {
+        const sec = document.getElementById('manualEntrySection');
+        sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const dInput = document.getElementById('entryDate');
+        setTimeout(() => dInput.focus(), 350);
+      });
+
+      // Quick fill 24h in manual entry
+      document.getElementById('btnQuickFill24h').addEventListener('click', () => {
+        document.getElementById('chkMorning').checked = true;
+        document.getElementById('morningStart').value = '08:00';
+        document.getElementById('morningEnd').value = '15:00';
+        document.getElementById('chkEvening').checked = true;
+        document.querySelector('input[name="eveningPreset"][value="full"]').checked = true;
+        document.getElementById('chkNight').checked = true;
+        document.getElementById('nightStart').value = '20:00';
+        document.getElementById('nightEnd').value = '08:00';
+        updateFormPreview();
+        showToast('تم تحديد شفت 24 ساعة كامل — اختر التاريخ واضغط إضافة للسجل');
+      });
+
+      // Payroll cycle prev / next
+      document.getElementById('btnPrevCycle').addEventListener('click', () => shiftPayrollMonth(-1));
+      document.getElementById('btnNextCycle').addEventListener('click', () => shiftPayrollMonth(1));
+
+      // Fingerprint punch
+      document.getElementById('btnFingerprintPunch').addEventListener('click', handleFingerprintTap);
+      document.getElementById('btnCancelPunch').addEventListener('click', () => {
+        activePunch = null;
+        clearInterval(punchTicker);
+        saveState();
+        renderPunchUI();
+        showToast('تم إلغاء البصمة الحالية');
+      });
+
+      // Simulate 24h shift
+      document.getElementById('btnSimulate24h').addEventListener('click', () => {
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 8, 0, 0).getTime();
+        const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8, 0, 0).getTime();
+        const split = calculateAutoSplit(start, end, config.degree);
+        const dateStr = `${new Date(start).getFullYear()}-${String(new Date(start).getMonth() + 1).padStart(2, '0')}-${String(new Date(start).getDate()).padStart(2, '0')}`;
+        entries.push({
+          id: Date.now().toString(36),
+          date: dateStr,
+          notes: 'شفت 24 ساعة (تلقائي)',
+          ...split
+        });
+        saveState();
+        renderTableAndKPIs();
+        showToast(`تم حساب 24 ساعة أوتوماتيك: ${formatMoney(split.totalPay)}`);
+      });
+
+      // Continue prompt buttons
+      document.getElementById('btnContinueYes').addEventListener('click', () => {
+        const banner = document.getElementById('continueBanner');
+        const key = banner.dataset.boundaryKey;
+        if (activePunch && key) {
+          activePunch.confirmedBoundaries = activePunch.confirmedBoundaries || [];
+          activePunch.confirmedBoundaries.push(key);
+          saveState();
+          renderPunchUI();
+          showToast('تم تأكيد الاستمرار — جاري حساب الشفت التالي');
+        }
+      });
+      document.getElementById('btnContinueNo').addEventListener('click', () => {
+        const banner = document.getElementById('continueBanner');
+        const bTime = Number(banner.dataset.boundaryTime) || Date.now();
+        finishPunchAt(bTime, 'انصراف عند نهاية الشفت');
+      });
+
+      // Edit Start Time Modal
+      document.getElementById('btnEditPunchStart').addEventListener('click', () => {
+        const base = activePunch ? new Date(activePunch.startMs) : new Date();
+        document.getElementById('manualPunchDate').value = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
+        document.getElementById('manualPunchTime').value = `${String(base.getHours()).padStart(2, '0')}:${String(base.getMinutes()).padStart(2, '0')}`;
+        document.getElementById('editStartModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCancelEditStart').addEventListener('click', () => {
+        document.getElementById('editStartModal').classList.add('hidden');
+      });
+      document.getElementById('btnSaveEditStart').addEventListener('click', () => {
+        const d = document.getElementById('manualPunchDate').value;
+        const t = document.getElementById('manualPunchTime').value;
+        if (!d || !t) return;
+        const [yr, mo, dy] = d.split('-').map(Number);
+        const [hr, mn] = t.split(':').map(Number);
+        const newMs = new Date(yr, mo - 1, dy, hr, mn, 0).getTime();
+        if (newMs > Date.now()) {
+          showToast('لا يمكن اختيار وقت في المستقبل');
+          return;
+        }
+        activePunch = { startMs: newMs, degree: config.degree, confirmedBoundaries: [] };
+        saveState();
+        startTicker();
+        renderPunchUI();
+        document.getElementById('editStartModal').classList.add('hidden');
+        showToast('تم تحديث وقت بداية البصمة');
+      });
+
+      // Degree switcher
+      document.getElementById('btnDegreeNormal').addEventListener('click', () => {
+        config.degree = 'normal';
+        saveState();
+        syncDegreeButtons();
+        updateFormPreview();
+        renderPunchUI();
+      });
+      document.getElementById('btnDegreeMasters').addEventListener('click', () => {
+        config.degree = 'masters';
+        saveState();
+        syncDegreeButtons();
+        updateFormPreview();
+        renderPunchUI();
+      });
+
+      ['entryDegree', 'chkMorning', 'morningStart', 'morningEnd', 'chkEvening', 'eveningStart', 'eveningEnd', 'chkNight', 'nightStart', 'nightEnd'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateFormPreview);
+        document.getElementById(id).addEventListener('change', updateFormPreview);
+      });
+      document.querySelectorAll('input[name="eveningPreset"]').forEach(r => r.addEventListener('change', updateFormPreview));
+
+      document.getElementById('btnAddEntry').addEventListener('click', addEntry);
+
+      document.getElementById('btnCancelEditEntry').addEventListener('click', exitEditMode);
+      document.getElementById('btnCopyWhatsApp').addEventListener('click', copyWhatsAppSummary);
+      document.getElementById('btnPrintPayslip').addEventListener('click', printPayslip);
+
+      // Forgot checkout modal events
+      document.getElementById('btnOpenForgotCheckout').addEventListener('click', openForgotCheckoutModal);
+      document.getElementById('btnCancelForgotCheckout').addEventListener('click', () => {
+        document.getElementById('forgotCheckoutModal').classList.add('hidden');
+      });
+      document.getElementById('btnForgotCap24h').addEventListener('click', () => {
+        if (!activePunch) return;
+        document.getElementById('forgotCheckoutModal').classList.add('hidden');
+        finishPunchAt(activePunch.startMs + 24 * 3600000, 'انصراف بعد 24 ساعة (تعديل نسيان البصمة)');
+      });
+      document.getElementById('btnConfirmForgotCheckout').addEventListener('click', () => {
+        if (!activePunch) return;
+        const d = document.getElementById('forgotEndDate').value;
+        const t = document.getElementById('forgotEndTime').value;
+        if (!d || !t) return;
+        const [yr, mo, dy] = d.split('-').map(Number);
+        const [hr, mn] = t.split(':').map(Number);
+        const endMs = new Date(yr, mo - 1, dy, hr, mn, 0).getTime();
+        if (endMs <= activePunch.startMs) {
+          showToast('وقت الانصراف لازم يكون بعد وقت الحضور');
+          return;
+        }
+        document.getElementById('forgotCheckoutModal').classList.add('hidden');
+        finishPunchAt(endMs, 'بصمة (تم تصحيح وقت الانصراف)');
+      });
+
+      document.getElementById('entriesTableBody').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-edit-id]');
+        if (editBtn) {
+          startEditEntry(editBtn.getAttribute('data-edit-id'));
+          return;
+        }
+        const delBtn = e.target.closest('[data-delete-id]');
+        if (!delBtn) return;
+        const id = delBtn.getAttribute('data-delete-id');
+        if (editingEntryId === id) exitEditMode();
+        entries = entries.filter(item => item.id !== id);
+        saveState();
+        renderTableAndKPIs();
+        if (typeof window._triggerAutoDriveSync === 'function') window._triggerAutoDriveSync();
+        showToast('تم حذف السجل');
+      });
+
+      document.getElementById('filterMonth').addEventListener('change', renderTableAndKPIs);
+      document.getElementById('btnClearMonthFilter').addEventListener('click', () => {
+        document.getElementById('filterMonth').value = '';
+        renderTableAndKPIs();
+      });
+
+      document.getElementById('btnLoadSample').addEventListener('click', loadSampleData);
+      document.getElementById('btnExportExcel').addEventListener('click', exportToExcel);
+      document.getElementById('btnExportBackup').addEventListener('click', exportBackupJson);
+      document.getElementById('inputRestoreBackup').addEventListener('change', (e) => {
+        restoreBackupJson(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      // Clear all modal
+      document.getElementById('btnClearAll').addEventListener('click', () => {
+        document.getElementById('confirmClearModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCancelClear').addEventListener('click', () => {
+        document.getElementById('confirmClearModal').classList.add('hidden');
+      });
+      document.getElementById('btnConfirmClear').addEventListener('click', () => {
+        entries = [];
+        saveState();
+        renderTableAndKPIs();
+        document.getElementById('confirmClearModal').classList.add('hidden');
+        showToast('تم مسح السجل');
+      });
+
+      // Settings modal
+      document.getElementById('btnOpenSettings').addEventListener('click', () => {
+        document.getElementById('cfgNormalRate').value = config.normalRate;
+        document.getElementById('cfgMastersRate').value = config.mastersRate;
+        document.getElementById('cfgMorningThreshold').value = config.morningThreshold;
+        document.getElementById('cfgMorningFullHours').value = config.morningFullHours;
+        document.getElementById('cfgEveningShort').value = config.eveningShortPay;
+        document.getElementById('cfgEveningFull').value = config.eveningFullPay;
+        document.getElementById('settingsModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseSettings').addEventListener('click', () => {
+        document.getElementById('settingsModal').classList.add('hidden');
+      });
+      document.getElementById('btnResetSettings').addEventListener('click', () => {
+        config = { ...DEFAULT_CONFIG, degree: config.degree };
+        document.getElementById('cfgNormalRate').value = config.normalRate;
+        document.getElementById('cfgMastersRate').value = config.mastersRate;
+        document.getElementById('cfgMorningThreshold').value = config.morningThreshold;
+        document.getElementById('cfgMorningFullHours').value = config.morningFullHours;
+        document.getElementById('cfgEveningShort').value = config.eveningShortPay;
+        document.getElementById('cfgEveningFull').value = config.eveningFullPay;
+      });
+      document.getElementById('btnSaveSettings').addEventListener('click', () => {
+        config.normalRate = Number(document.getElementById('cfgNormalRate').value) || 90;
+        config.mastersRate = Number(document.getElementById('cfgMastersRate').value) || 115;
+        config.morningThreshold = Number(document.getElementById('cfgMorningThreshold').value) || 6;
+        config.morningFullHours = Number(document.getElementById('cfgMorningFullHours').value) || 8;
+        config.eveningShortPay = Number(document.getElementById('cfgEveningShort').value) || 270;
+        config.eveningFullPay = Number(document.getElementById('cfgEveningFull').value) || 540;
+        saveState();
+        syncDegreeButtons();
+        updateFormPreview();
+        renderPunchUI();
+        document.getElementById('settingsModal').classList.add('hidden');
+        showToast('تم حفظ الإعدادات');
+      });
+    }
+
+    const STORAGE_KEY_DRIVE_CID = 'egyptair_pharma_drive_cid_v1';
+    const STORAGE_KEY_AUTO_SYNC = 'egyptair_pharma_drive_autosync_v1';
+    const DRIVE_BACKUP_FILENAME = 'egyptair_pharmacy_shifts_backup.json';
+    let driveAccessToken = null;
+
+    function setDriveStatus(msg, isError) {
+      const el = document.getElementById('driveSyncStatus');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = isError
+        ? 'text-xs font-bold text-rose-700 bg-rose-50 px-3 py-2 rounded-xl border border-rose-200'
+        : 'text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200';
+    }
+
+    function requestDriveToken(callback) {
+      let cid = '';
+      try { cid = (localStorage.getItem(STORAGE_KEY_DRIVE_CID) || '').trim(); } catch (e) {}
+      if (!cid) {
+        setDriveStatus('احفظ Google Client ID أولاً قبل المزامنة.', true);
+        return;
+      }
+      if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+        setDriveStatus('تعذر تحميل مكتبة تسجيل دخول جوجل — تأكد من الاتصال بالإنترنت.', true);
+        return;
+      }
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: cid,
+        scope: 'https://www.googleapis.com/auth/drive.file',
+        callback: (resp) => {
+          if (resp.error) {
+            setDriveStatus('فشل تسجيل الدخول: ' + resp.error, true);
+            return;
+          }
+          driveAccessToken = resp.access_token;
+          callback(driveAccessToken);
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: driveAccessToken ? '' : 'consent' });
+    }
+
+    async function findDriveBackupFile(token) {
+      const q = encodeURIComponent(`name='${DRIVE_BACKUP_FILENAME}' and trashed=false`);
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, {
+        headers: { Authorization: 'Bearer ' + token }
+      });
+      if (!res.ok) throw new Error('Drive search failed');
+      const data = await res.json();
+      return (data.files && data.files.length > 0) ? data.files[0] : null;
+    }
+
+    async function performDriveUpload(token, silent) {
+      try {
+        const existing = await findDriveBackupFile(token);
+        const payload = JSON.stringify({ app: 'egyptair-pharmacy-shifts', exportedAt: new Date().toISOString(), config, entries }, null, 2);
+        const metadata = { name: DRIVE_BACKUP_FILENAME, mimeType: 'application/json' };
+        const form = new FormData();
+        form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+        form.append('file', new Blob([payload], { type: 'application/json' }));
+
+        const url = existing
+          ? `https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=multipart`
+          : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+        const method = existing ? 'PATCH' : 'POST';
+        const res = await fetch(url, { method, headers: { Authorization: 'Bearer ' + token }, body: form });
+        if (!res.ok) throw new Error('Upload failed');
+        const t = new Date().toLocaleTimeString('ar-EG');
+        setDriveStatus(`آخر مزامنة ناجحة مع Drive: ${t}`);
+        if (!silent) showToast('تمت المزامنة مع Google Drive بنجاح');
+      } catch (err) {
+        if (!silent) setDriveStatus('حدث خطأ أثناء الرفع على Drive. تأكد من تفعيل Google Drive API.', true);
+      }
+    }
+
+    function uploadBackupToDrive() {
+      setDriveStatus('جاري الاتصال بـ Google Drive...');
+      requestDriveToken((token) => performDriveUpload(token, false));
+    }
+
+    window._triggerAutoDriveSync = function() {
+      let enabled = false;
+      try { enabled = localStorage.getItem(STORAGE_KEY_AUTO_SYNC) === '1'; } catch (e) {}
+      if (enabled && driveAccessToken) {
+        performDriveUpload(driveAccessToken, true);
+      }
+    };
+
+    function restoreBackupFromDrive() {
+      setDriveStatus('جاري البحث عن النسخة الاحتياطية في Drive...');
+      requestDriveToken(async (token) => {
+        try {
+          const existing = await findDriveBackupFile(token);
+          if (!existing) {
+            setDriveStatus('لا توجد نسخة احتياطية محفوظة على Google Drive حتى الآن.', true);
+            return;
+          }
+          const res = await fetch(`https://www.googleapis.com/drive/v3/files/${existing.id}?alt=media`, {
+            headers: { Authorization: 'Bearer ' + token }
+          });
+          if (!res.ok) throw new Error('Download failed');
+          const data = await res.json();
+          if (Array.isArray(data.entries)) {
+            entries = data.entries;
+            if (data.config) config = { ...DEFAULT_CONFIG, ...data.config };
+            saveState();
+            syncDegreeButtons();
+            updateFormPreview();
+            renderPunchUI();
+            renderTableAndKPIs();
+            setDriveStatus(`تمت استعادة ${entries.length} سجل من Google Drive بنجاح.`);
+            showToast('تمت استعادة البيانات من Google Drive');
+          }
+        } catch (err) {
+          setDriveStatus('تعذر استعادة النسخة من Google Drive.', true);
+        }
+      });
+    }
+
+    function initDriveAndPWA() {
+      document.getElementById('btnOpenDriveSync').addEventListener('click', () => {
+        document.getElementById('driveCurrentOrigin').textContent = window.location.origin || 'https://your-site.vercel.app';
+        try {
+          document.getElementById('driveClientIdInput').value = localStorage.getItem(STORAGE_KEY_DRIVE_CID) || '';
+          document.getElementById('chkAutoDriveSync').checked = localStorage.getItem(STORAGE_KEY_AUTO_SYNC) === '1';
+        } catch (e) {}
+        document.getElementById('driveSyncModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseDriveSync').addEventListener('click', () => {
+        document.getElementById('driveSyncModal').classList.add('hidden');
+      });
+      document.getElementById('btnSaveDriveClientId').addEventListener('click', () => {
+        const val = document.getElementById('driveClientIdInput').value.trim().replace(/^https?:\/\//i, '');
+        document.getElementById('driveClientIdInput').value = val;
+        try { localStorage.setItem(STORAGE_KEY_DRIVE_CID, val); } catch (e) {}
+        setDriveStatus('تم حفظ Client ID بنجاح — يمكنك الآن الرفع أو الاستعادة.');
+      });
+      document.getElementById('chkAutoDriveSync').addEventListener('change', (e) => {
+        try { localStorage.setItem(STORAGE_KEY_AUTO_SYNC, e.target.checked ? '1' : '0'); } catch (err) {}
+        showToast(e.target.checked ? 'تم تفعيل المزامنة التلقائية مع Drive' : 'تم إيقاف المزامنة التلقائية');
+      });
+      document.getElementById('btnDriveUpload').addEventListener('click', uploadBackupToDrive);
+      document.getElementById('btnDriveRestore').addEventListener('click', restoreBackupFromDrive);
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+    }
+
+    init();
+    initDriveAndPWA();
+  </script>
+</body>
+</html>
