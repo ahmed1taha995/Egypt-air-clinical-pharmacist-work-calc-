@@ -270,7 +270,7 @@
           <span id="kpiEveningCount" class="text-xs font-extrabold text-amber-700">0 يوم</span>
         </div>
         <div id="kpiEveningPay" class="text-2xl font-extrabold text-slate-900">0 ج.م</div>
-        <p class="text-xs text-slate-500 mt-1">3–5:30 (270) | كاملة (540)</p>
+        <p id="kpiEveningRangeHint" class="text-xs text-slate-500 mt-1">من 1 إلى آخر الشهر (270 / 540)</p>
       </div>
 
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
@@ -474,6 +474,7 @@
           <button id="btnNextCycle" type="button" title="الشهر التالي" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 cursor-pointer">&larr;</button>
         </div>
         <span id="payrollCycleRangeBadge" class="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl"></span>
+        <span id="eveningCycleRangeBadge" class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl"></span>
         <button id="btnClearMonthFilter" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition cursor-pointer">
           عرض الكل
         </button>
@@ -1339,7 +1340,10 @@
       if (prevM < 1) { prevM = 12; prevY -= 1; }
       const startDate = `${prevY}-${String(prevM).padStart(2, '0')}-26`;
       const endDate = `${y}-${String(m).padStart(2, '0')}-25`;
-      return { startDate, endDate };
+      const lastDay = new Date(y, m, 0).getDate();
+      const evStartDate = `${y}-${String(m).padStart(2, '0')}-01`;
+      const evEndDate = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+      return { startDate, endDate, evStartDate, evEndDate };
     }
 
     function shiftPayrollMonth(delta) {
@@ -1354,15 +1358,25 @@
     function getFilteredEntries() {
       const m = document.getElementById('filterMonth').value;
       const badge = document.getElementById('payrollCycleRangeBadge');
+      const evBadge = document.getElementById('eveningCycleRangeBadge');
       if (!m) {
         if (badge) badge.textContent = 'كل السجلات';
+        if (evBadge) evBadge.classList.add('hidden');
         return [...entries].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
       }
       const range = getPayrollRange(m);
       if (badge && range) {
-        badge.textContent = `من ${range.startDate} إلى ${range.endDate}`;
+        badge.textContent = `صباحي/ليلي: ${range.startDate} ← ${range.endDate}`;
       }
-      const list = entries.filter(e => e.date && e.date >= range.startDate && e.date <= range.endDate);
+      if (evBadge && range) {
+        evBadge.classList.remove('hidden');
+        evBadge.textContent = `العيادات: ${range.evStartDate} ← ${range.evEndDate}`;
+      }
+      // Show rows belonging to either payroll (26->25) OR calendar month (1->end)
+      const list = entries.filter(e => e.date && (
+        (e.date >= range.startDate && e.date <= range.endDate) ||
+        (e.date >= range.evStartDate && e.date <= range.evEndDate)
+      ));
       return list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     }
 
@@ -1386,9 +1400,17 @@
           </tr>`;
         tfoot.classList.add('hidden');
       } else {
+        const mVal = document.getElementById('filterMonth').value;
+        const range = getPayrollRange(mVal);
+
         tbody.innerHTML = list.map(item => {
-          if (item.hasMorning) {
+          const inPayroll = !range || (item.date >= range.startDate && item.date <= range.endDate);
+          const inEvening = !range || (item.date >= range.evStartDate && item.date <= range.evEndDate);
+
+          let rowCountedPay = 0;
+          if (item.hasMorning && inPayroll) {
             sumMP += item.morningPay || 0;
+            rowCountedPay += item.morningPay || 0;
             if ((item.morningHours || 0) >= config.morningThreshold - 0.001) {
               sumMFullDays += 1;
               sumMFullPay += item.morningPay || 0;
@@ -1398,26 +1420,38 @@
               sumMPartPay += item.morningPay || 0;
             }
           }
-          if (item.hasEvening) sumEC += 1;
-          sumEP += item.eveningPay || 0;
-          if (item.hasNight) sumNDays += 1;
-          sumNP += item.nightPay || 0;
-          sumTP += item.totalPay || 0;
+          if (item.hasEvening && inEvening) {
+            sumEC += 1;
+            sumEP += item.eveningPay || 0;
+            rowCountedPay += item.eveningPay || 0;
+          }
+          if (item.hasNight && inPayroll) {
+            sumNDays += 1;
+            sumNP += item.nightPay || 0;
+            rowCountedPay += item.nightPay || 0;
+          }
+          sumTP += rowCountedPay;
 
           const degBadge = item.degree === 'masters'
             ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">ماجستير</span>'
             : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">عادي</span>';
 
           const mCell = item.hasMorning
-            ? `<div class="font-bold text-sky-900">${formatMoney(item.morningPay)}</div><div class="text-xs text-slate-500">${item.morningHours.toFixed(1)} س</div>`
+            ? (inPayroll
+                ? `<div class="font-bold text-sky-900">${formatMoney(item.morningPay)}</div><div class="text-xs text-slate-500">${item.morningHours.toFixed(1)} س</div>`
+                : `<div class="text-xs text-slate-400 line-through">${formatMoney(item.morningPay)}</div><div class="text-[11px] text-slate-400">للشهر القادم</div>`)
             : '<span class="text-slate-300">—</span>';
 
           const eCell = item.hasEvening
-            ? `<div class="font-bold text-amber-800">${formatMoney(item.eveningPay)}</div><div class="text-xs text-slate-500">${item.eveningLabel}</div>`
+            ? (inEvening
+                ? `<div class="font-bold text-amber-800">${formatMoney(item.eveningPay)}</div><div class="text-xs text-slate-500">${item.eveningLabel}</div>`
+                : `<div class="text-xs text-slate-400 line-through">${formatMoney(item.eveningPay)}</div><div class="text-[11px] text-slate-400">للشهر السابق</div>`)
             : '<span class="text-slate-300">—</span>';
 
           const nCell = item.hasNight
-            ? `<div class="font-bold text-indigo-900">${formatMoney(item.nightPay)}</div><div class="text-xs text-slate-500">${item.nightHours.toFixed(1)} س</div>`
+            ? (inPayroll
+                ? `<div class="font-bold text-indigo-900">${formatMoney(item.nightPay)}</div><div class="text-xs text-slate-500">${item.nightHours.toFixed(1)} س</div>`
+                : `<div class="text-xs text-slate-400 line-through">${formatMoney(item.nightPay)}</div><div class="text-[11px] text-slate-400">للشهر القادم</div>`)
             : '<span class="text-slate-300">—</span>';
 
           const notesHtml = item.notes ? `<div class="text-xs text-slate-400 mt-0.5">${escapeHtml(item.notes)}</div>` : '';
@@ -1430,7 +1464,7 @@
               <td class="py-3 px-4 bg-amber-50/30">${eCell}</td>
               <td class="py-3 px-4 bg-indigo-50/30">${nCell}</td>
               <td class="py-3 px-4 bg-emerald-50/40">
-                <div class="font-extrabold text-emerald-700">${formatMoney(item.totalPay)}</div>
+                <div class="font-extrabold text-emerald-700">${formatMoney(rowCountedPay)}</div>
                 <div class="text-xs text-slate-500">${item.totalHours.toFixed(1)} س</div>
               </td>
               <td class="py-3 px-3 text-center no-print whitespace-nowrap">
@@ -1567,7 +1601,9 @@
       const periodLabel = range ? `من ${range.startDate} إلى ${range.endDate}` : 'كل السجلات';
 
       const totals = list.reduce((acc, item) => {
-        if (item.hasMorning) {
+        const inPayroll = !range || (item.date >= range.startDate && item.date <= range.endDate);
+        const inEvening = !range || (item.date >= range.evStartDate && item.date <= range.evEndDate);
+        if (item.hasMorning && inPayroll) {
           if ((item.morningHours || 0) >= config.morningThreshold - 0.001) {
             acc.mFullDays += 1;
             acc.mFullPay += item.morningPay || 0;
@@ -1576,22 +1612,29 @@
             acc.mPartHrs += item.morningHours || 0;
             acc.mPartPay += item.morningPay || 0;
           }
+          acc.tp += item.morningPay || 0;
         }
-        if (item.hasEvening) acc.ec += 1;
-        acc.ep += item.eveningPay || 0;
-        if (item.hasNight) acc.nDays += 1;
-        acc.np += item.nightPay || 0;
-        acc.tp += item.totalPay || 0;
+        if (item.hasEvening && inEvening) {
+          acc.ec += 1;
+          acc.ep += item.eveningPay || 0;
+          acc.tp += item.eveningPay || 0;
+        }
+        if (item.hasNight && inPayroll) {
+          acc.nDays += 1;
+          acc.np += item.nightPay || 0;
+          acc.tp += item.nightPay || 0;
+        }
         return acc;
       }, { mFullDays: 0, mFullPay: 0, mPartDays: 0, mPartHrs: 0, mPartPay: 0, ec: 0, ep: 0, nDays: 0, np: 0, tp: 0 });
 
+      const evLabel = range ? ` (${range.evStartDate} ← ${range.evEndDate})` : '';
       const text = [
-        `ملخص شفتات مستشفى مصر للطيران${config.userName ? ' — ' + config.userName : ''} (${periodLabel})`,
-        `إجمالي الأيام المسجلة: ${list.length} يوم`,
+        `ملخص شفتات مستشفى مصر للطيران${config.userName ? ' — ' + config.userName : ''}`,
+        range ? `دورة الصباحي والليلي: ${range.startDate} ← ${range.endDate}` : 'كل السجلات',
         `• صباحي كامل (≥6 س): ${totals.mFullDays} يوم — ${formatMoney(totals.mFullPay)}`,
         `• صباحي أقل من 6 ساعات: ${totals.mPartHrs.toFixed(1)} ساعة (${totals.mPartDays} يوم) — ${formatMoney(totals.mPartPay)}`,
-        `• العيادات المسائية: ${totals.ec} يوم — ${formatMoney(totals.ep)}`,
         `• الشفت الليلي: ${totals.nDays} يوم — ${formatMoney(totals.np)}`,
+        `• العيادات المسائية${evLabel}: ${totals.ec} يوم — ${formatMoney(totals.ep)}`,
         `——————————`,
         `الصافي الكلي (خالص الضرائب): ${formatMoney(totals.tp)}`
       ].join('\n');
@@ -1636,28 +1679,37 @@
         return;
       }
 
-      const rows = list.map(item => ({
-        'التاريخ': item.date,
-        'الدرجة': item.degree === 'masters' ? 'ماجستير' : 'عادي',
-        'ساعات الصباحي': item.hasMorning ? Number(item.morningHours.toFixed(2)) : 0,
-        'أجر الصباحي (ج.م)': item.morningPay || 0,
-        'العيادات المسائية': item.hasEvening ? item.eveningLabel : '—',
-        'أجر العيادات (ج.م)': item.eveningPay || 0,
-        'ساعات الليلي': item.hasNight ? Number(item.nightHours.toFixed(2)) : 0,
-        'أجر الليلي (ج.م)': item.nightPay || 0,
-        'إجمالي الساعات': Number(item.totalHours.toFixed(2)),
-        'الإجمالي (ج.م)': item.totalPay || 0,
-        'ملاحظات': item.notes || ''
-      }));
+      const mValEx = document.getElementById('filterMonth').value;
+      const rangeEx = getPayrollRange(mValEx);
+      const rows = list.map(item => {
+        const inPayroll = !rangeEx || (item.date >= rangeEx.startDate && item.date <= rangeEx.endDate);
+        const inEvening = !rangeEx || (item.date >= rangeEx.evStartDate && item.date <= rangeEx.evEndDate);
+        const mp = (item.hasMorning && inPayroll) ? (item.morningPay || 0) : 0;
+        const ep = (item.hasEvening && inEvening) ? (item.eveningPay || 0) : 0;
+        const np = (item.hasNight && inPayroll) ? (item.nightPay || 0) : 0;
+        return {
+          'التاريخ': item.date,
+          'الدرجة': item.degree === 'masters' ? 'ماجستير' : 'عادي',
+          'ساعات الصباحي': (item.hasMorning && inPayroll) ? Number(item.morningHours.toFixed(2)) : 0,
+          'أجر الصباحي (ج.م)': mp,
+          'العيادات المسائية': (item.hasEvening && inEvening) ? item.eveningLabel : '—',
+          'أجر العيادات (ج.م)': ep,
+          'ساعات الليلي': (item.hasNight && inPayroll) ? Number(item.nightHours.toFixed(2)) : 0,
+          'أجر الليلي (ج.م)': np,
+          'إجمالي الساعات': Number(item.totalHours.toFixed(2)),
+          'الإجمالي (ج.م)': mp + ep + np,
+          'ملاحظات': item.notes || ''
+        };
+      });
 
-      const totals = list.reduce((acc, item) => {
-        acc.mh += item.morningHours || 0;
-        acc.mp += item.morningPay || 0;
-        acc.ep += item.eveningPay || 0;
-        acc.nh += item.nightHours || 0;
-        acc.np += item.nightPay || 0;
-        acc.th += item.totalHours || 0;
-        acc.tp += item.totalPay || 0;
+      const totals = rows.reduce((acc, r) => {
+        acc.mh += r['ساعات الصباحي'] || 0;
+        acc.mp += r['أجر الصباحي (ج.م)'] || 0;
+        acc.ep += r['أجر العيادات (ج.م)'] || 0;
+        acc.nh += r['ساعات الليلي'] || 0;
+        acc.np += r['أجر الليلي (ج.م)'] || 0;
+        acc.th += r['إجمالي الساعات'] || 0;
+        acc.tp += r['الإجمالي (ج.م)'] || 0;
         return acc;
       }, { mh: 0, mp: 0, ep: 0, nh: 0, np: 0, th: 0, tp: 0 });
 
