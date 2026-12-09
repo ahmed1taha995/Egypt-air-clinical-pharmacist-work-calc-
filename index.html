@@ -249,7 +249,7 @@
             + إدخال يوم فاتك يدوياً
           </button>
           <button id="btnSimulate24h" type="button" class="px-3.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-xs font-bold text-sky-700 transition cursor-pointer">
-            اختبار شفت 24 ساعة أوتوماتيك
+            حساب اليوم 24 ساعة أوتوماتيك
           </button>
           <button id="btnCancelPunch" type="button" class="hidden px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 transition cursor-pointer">
             إلغاء البصمة الحالية
@@ -623,7 +623,7 @@
     </section>
 
     <!-- Actions & Export Bar -->
-    <section id="actionsBarSection" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <section id="actionsBarSection" class="hidden bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2">
         <label for="filterMonth" class="text-xs font-bold text-slate-700">دورة المرتب (26 ← 25):</label>
         <div class="flex items-center gap-1">
@@ -2464,19 +2464,26 @@
       // Simulate 24h shift
       document.getElementById('btnSimulate24h').addEventListener('click', () => {
         const now = new Date();
-        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 8, 0, 0).getTime();
-        const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8, 0, 0).getTime();
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8, 0, 0).getTime();
+        const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 8, 0, 0).getTime();
         const split = calculateAutoSplit(start, end, config.degree);
-        const dateStr = `${new Date(start).getFullYear()}-${String(new Date(start).getMonth() + 1).padStart(2, '0')}-${String(new Date(start).getDate()).padStart(2, '0')}`;
-        entries.push({
-          id: Date.now().toString(36),
+        const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const existingIdx = entries.findIndex(e => e.date === dateStr);
+        const entryObj = {
+          id: existingIdx !== -1 ? entries[existingIdx].id : Date.now().toString(36),
           date: dateStr,
-          notes: 'شفت 24 ساعة (تلقائي)',
+          notes: 'يوم 24 ساعة كامل (أوتوماتيك)',
           ...split
-        });
+        };
+        if (existingIdx !== -1) {
+          entries[existingIdx] = entryObj;
+        } else {
+          entries.push(entryObj);
+        }
         saveState();
         renderTableAndKPIs();
-        showToast(`تم حساب 24 ساعة أوتوماتيك: ${formatMoney(split.totalPay)}`);
+        if (typeof window._triggerAutoDriveSync === 'function') window._triggerAutoDriveSync();
+        showToast(`تم حساب اليوم (${dateStr}) 24 ساعة أوتوماتيك: ${formatMoney(split.totalPay)}`);
       });
 
       // Continue prompt buttons
@@ -2637,10 +2644,12 @@
         const punchSec = document.getElementById('punchHeroSection');
         const kpiSec = document.getElementById('kpiSummarySection');
         const manualSec = document.getElementById('manualEntrySection');
+        const actionsSec = document.getElementById('actionsBarSection');
         const tableSec = document.getElementById('shiftsTableSection');
         if (punchSec) punchSec.classList.toggle('hidden', isLog);
         if (kpiSec) kpiSec.classList.toggle('hidden', isLog);
         if (manualSec) manualSec.classList.toggle('hidden', isLog);
+        if (actionsSec) actionsSec.classList.toggle('hidden', !isLog);
         if (tableSec) tableSec.classList.toggle('hidden', !isLog);
         document.querySelectorAll('[data-view-tab]').forEach((btn) => {
           const active = btn.getAttribute('data-view-tab') === tab;
