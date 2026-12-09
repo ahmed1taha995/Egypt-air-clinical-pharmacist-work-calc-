@@ -50,6 +50,9 @@
     }
     html.dark #ringTrackCircle { stroke: #1e293b !important; }
     html.dark tbody tr:hover { background-color: rgba(51, 65, 85, 0.45) !important; }
+    html.dark .hr-time-morning { color: #7dd3fc !important; }
+    html.dark .hr-time-evening { color: #fcd34d !important; }
+    html.dark .hr-time-night { color: #a5b4fc !important; }
     .tabular-nums, #punchElapsedDisplay, #punchStartTimeDisplay, table td, #kpiMorningPay, #kpiPartialMorningPay, #kpiEveningPay, #kpiNightPay, #kpiTotalPay, #liveMorningPay, #liveEveningPay, #liveNightPay, #liveTotalPay {
       font-variant-numeric: tabular-nums;
     }
@@ -1908,14 +1911,27 @@
             ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">ماجستير</span>'
             : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">عادي</span>';
 
-          const mTimeHtml = item.morningRange
-            ? `<div class="text-[11px] font-bold text-sky-700/90 mt-0.5 flex items-center gap-1" dir="ltr"><span>${escapeHtml(item.morningRange)}</span>${item.isMakeup ? '<span class="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 text-[10px]" dir="rtl">تعويض</span>' : ''}</div>`
+          const calcFallbackRange = (startHour, hrs) => {
+            const totalMin = Math.round((hrs || 0) * 60);
+            const endTotalMin = (startHour * 60 + totalMin) % (24 * 60);
+            const sStr = `${String(startHour).padStart(2, '0')}:00`;
+            const eStr = `${String(Math.floor(endTotalMin / 60)).padStart(2, '0')}:${String(endTotalMin % 60).padStart(2, '0')}`;
+            return `${sStr} – ${eStr}`;
+          };
+
+          const mRangeText = item.morningRange || (item.hasMorning ? calcFallbackRange(8, item.morningHours) : '');
+          const mIsEst = !item.morningRange && item.hasMorning;
+          const nRangeText = item.nightRange || (item.hasNight ? calcFallbackRange(20, item.nightHours) : '');
+          const nIsEst = !item.nightRange && item.hasNight;
+
+          const mTimeHtml = mRangeText
+            ? `<div class="hr-time-morning text-[11px] font-bold ${mIsEst ? 'text-slate-400' : 'text-sky-700'} mt-0.5 flex items-center gap-1 whitespace-nowrap" dir="ltr"><span>${escapeHtml(mRangeText)}</span>${item.isMakeup ? '<span class="px-1.5 rounded bg-amber-100 text-amber-800 text-[10px]" dir="rtl">تعويض</span>' : ''}${mIsEst ? '<span class="text-[10px] opacity-75" dir="rtl">(تقديري)</span>' : ''}</div>`
             : '';
           const eTimeHtml = item.eveningRange
-            ? `<div class="text-[11px] font-bold text-amber-700/90 mt-0.5 flex items-center gap-1" dir="ltr"><span>${escapeHtml(item.eveningRange)}</span>${item.isMakeup ? '<span class="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 text-[10px]" dir="rtl">تعويض</span>' : ''}</div>`
+            ? `<div class="hr-time-evening text-[11px] font-bold text-amber-700 mt-0.5 flex items-center gap-1 whitespace-nowrap" dir="ltr"><span>${escapeHtml(item.eveningRange)}</span>${item.isMakeup ? '<span class="px-1.5 rounded bg-amber-100 text-amber-800 text-[10px]" dir="rtl">تعويض</span>' : ''}</div>`
             : '';
-          const nTimeHtml = item.nightRange
-            ? `<div class="text-[11px] font-bold text-indigo-700/90 mt-0.5" dir="ltr">${escapeHtml(item.nightRange)}</div>`
+          const nTimeHtml = nRangeText
+            ? `<div class="hr-time-night text-[11px] font-bold ${nIsEst ? 'text-slate-400' : 'text-indigo-700'} mt-0.5 flex items-center gap-1 whitespace-nowrap" dir="ltr"><span>${escapeHtml(nRangeText)}</span>${nIsEst ? '<span class="text-[10px] opacity-75" dir="rtl">(تقديري)</span>' : ''}</div>`
             : '';
 
           const mCell = item.hasMorning
