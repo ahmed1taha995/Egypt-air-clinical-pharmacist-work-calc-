@@ -1013,15 +1013,18 @@
       const start = new Date(startMs);
       const baseDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
 
-      function overlapHours(wStart, wEnd) {
+      function overlapSpan(wStart, wEnd) {
         const s = Math.max(startMs, wStart);
         const e = Math.min(endMs, wEnd);
-        return e > s ? (e - s) / 3600000 : 0;
+        return e > s ? { hrs: (e - s) / 3600000, s, e } : { hrs: 0, s: null, e: null };
       }
 
       let morningHours = 0;
       let eveningHours = 0;
       let nightHours = 0;
+      let morningRanges = [];
+      let eveningRanges = [];
+      let nightRanges = [];
       let shiftWindows = { morningLabel: '8ص – 3م', eveningLabel: '3م – 8م', nightLabel: '8م – 8ص', isMakeup: false };
 
       const t09Today = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate(), 9, 0, 0).getTime();
@@ -1039,9 +1042,15 @@
         const eEnd = mEnd + 5 * 3600000;
         const continuingIntoNight = endMs > eEnd + 60000;
 
-        morningHours = overlapHours(startMs, mEnd);
-        eveningHours = overlapHours(mEnd, eEnd);
-        nightHours = continuingIntoNight ? overlapHours(t20Today, tNext08Today) : 0;
+        const mSp = overlapSpan(startMs, mEnd);
+        const eSp = overlapSpan(mEnd, eEnd);
+        const nSp = continuingIntoNight ? overlapSpan(t20Today, tNext08Today) : { hrs: 0, s: null, e: null };
+        morningHours = mSp.hrs;
+        eveningHours = eSp.hrs;
+        nightHours = nSp.hrs;
+        if (mSp.hrs > 0.01) morningRanges.push(`${fmtClock(mSp.s)} – ${fmtClock(mSp.e)}`);
+        if (eSp.hrs > 0.01) eveningRanges.push(`${fmtClock(eSp.s)} – ${fmtClock(eSp.e)}`);
+        if (nSp.hrs > 0.01) nightRanges.push(`${fmtClock(nSp.s)} – ${fmtClock(nSp.e)}`);
 
         shiftWindows = {
           morningLabel: `${fmtClock(startMs)} – ${fmtClock(mEnd)}`,
@@ -1061,9 +1070,12 @@
           const t20 = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate(), 20, 0, 0).getTime();
           const tNext08 = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate() + 1, 8, 0, 0).getTime();
 
-          morningHours += overlapHours(t08, t15);
-          eveningHours += overlapHours(t15, t20);
-          nightHours += overlapHours(t20, tNext08);
+          const mSp = overlapSpan(t08, t15);
+          const eSp = overlapSpan(t15, t20);
+          const nSp = overlapSpan(t20, tNext08);
+          if (mSp.hrs > 0.01) { morningHours += mSp.hrs; morningRanges.push(`${fmtClock(mSp.s)} – ${fmtClock(mSp.e)}`); }
+          if (eSp.hrs > 0.01) { eveningHours += eSp.hrs; eveningRanges.push(`${fmtClock(eSp.s)} – ${fmtClock(eSp.e)}`); }
+          if (nSp.hrs > 0.01) { nightHours += nSp.hrs; nightRanges.push(`${fmtClock(nSp.s)} – ${fmtClock(nSp.e)}`); }
         }
       }
 
@@ -1107,8 +1119,12 @@
         degree: deg,
         rate,
         hasMorning, morningHours, morningPay,
+        morningRange: morningRanges.join(' / '),
         hasEvening, eveningHours, eveningPay, eveningLabel,
+        eveningRange: eveningRanges.join(' / '),
         hasNight, nightHours, nightPay,
+        nightRange: nightRanges.join(' / '),
+        isMakeup: Boolean(shiftWindows.isMakeup),
         totalHours, totalPay,
         shiftWindows
       };
@@ -1562,13 +1578,18 @@
 
         const combinedNotes = [ex.notes, newItem.notes].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' | ');
 
+        const combineRange = (a, b) => [a, b].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(' / ');
         entries[existingIdx] = {
           ...ex,
           degree: newItem.degree || ex.degree,
           rate,
           hasMorning, morningHours, morningPay,
+          morningRange: combineRange(ex.morningRange, newItem.morningRange),
           hasEvening, eveningHours, eveningPay, eveningLabel,
+          eveningRange: combineRange(ex.eveningRange, newItem.eveningRange),
           hasNight, nightHours, nightPay,
+          nightRange: combineRange(ex.nightRange, newItem.nightRange),
+          isMakeup: Boolean(ex.isMakeup || newItem.isMakeup),
           totalHours: morningHours + eveningHours + nightHours,
           totalPay: morningPay + eveningPay + nightPay,
           notes: combinedNotes
@@ -1649,51 +1670,58 @@
       const rate = getRateForDegree(deg);
 
       const hasMorning = document.getElementById('chkMorning').checked;
-      let morningHours = 0, morningPay = 0;
+      let morningHours = 0, morningPay = 0, morningRange = '', isMakeup = false;
       if (hasMorning) {
         const ms = document.getElementById('morningStart').value;
         const me = document.getElementById('morningEnd').value;
         morningHours = calcHours(ms, me, false);
+        morningRange = (ms && me) ? `${ms} – ${me}` : '';
+        if (ms && ms > '09:00' && me && me > '15:00') isMakeup = true;
         morningPay = morningHours >= config.morningThreshold - 0.001
           ? config.morningFullHours * rate
           : Math.round(morningHours * rate * 100) / 100;
       }
 
       const hasEvening = document.getElementById('chkEvening').checked;
-      let eveningHours = 0, eveningPay = 0, eveningLabel = '';
+      let eveningHours = 0, eveningPay = 0, eveningLabel = '', eveningRange = '';
       if (hasEvening) {
         const preset = document.querySelector('input[name="eveningPreset"]:checked').value;
         if (preset === 'short') {
           eveningHours = 2.5;
           eveningPay = config.eveningShortPay;
           eveningLabel = '3:00–5:30 م';
+          eveningRange = '15:00 – 17:30';
         } else if (preset === 'full') {
           eveningHours = 5.0;
           eveningPay = config.eveningFullPay;
           eveningLabel = '3:00–8:00 م';
+          eveningRange = '15:00 – 20:00';
         } else {
           const es = document.getElementById('eveningStart').value;
           const ee = document.getElementById('eveningEnd').value;
           eveningHours = calcHours(es, ee, false);
           eveningPay = Math.round(eveningHours * rate * 100) / 100;
           eveningLabel = `${es}–${ee} (${eveningHours.toFixed(1)} س)`;
+          eveningRange = (es && ee) ? `${es} – ${ee}` : '';
         }
       }
 
       const hasNight = document.getElementById('chkNight').checked;
-      let nightHours = 0, nightPay = 0;
+      let nightHours = 0, nightPay = 0, nightRange = '';
       if (hasNight) {
         const ns = document.getElementById('nightStart').value;
         const ne = document.getElementById('nightEnd').value;
         nightHours = calcHours(ns, ne, true);
+        nightRange = (ns && ne) ? `${ns} – ${ne}` : '';
         nightPay = Math.round(nightHours * rate * 100) / 100;
       }
 
       return {
         degree: deg, rate,
-        hasMorning, morningHours, morningPay,
-        hasEvening, eveningHours, eveningPay, eveningLabel,
-        hasNight, nightHours, nightPay,
+        hasMorning, morningHours, morningPay, morningRange,
+        hasEvening, eveningHours, eveningPay, eveningLabel, eveningRange,
+        hasNight, nightHours, nightPay, nightRange,
+        isMakeup,
         totalHours: morningHours + eveningHours + nightHours,
         totalPay: morningPay + eveningPay + nightPay
       };
@@ -1879,22 +1907,32 @@
             ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">ماجستير</span>'
             : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">عادي</span>';
 
+          const mTimeHtml = item.morningRange
+            ? `<div class="text-[11px] font-bold text-sky-700/90 mt-0.5 flex items-center gap-1" dir="ltr"><span>${escapeHtml(item.morningRange)}</span>${item.isMakeup ? '<span class="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 text-[10px]" dir="rtl">تعويض</span>' : ''}</div>`
+            : '';
+          const eTimeHtml = item.eveningRange
+            ? `<div class="text-[11px] font-bold text-amber-700/90 mt-0.5 flex items-center gap-1" dir="ltr"><span>${escapeHtml(item.eveningRange)}</span>${item.isMakeup ? '<span class="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 text-[10px]" dir="rtl">تعويض</span>' : ''}</div>`
+            : '';
+          const nTimeHtml = item.nightRange
+            ? `<div class="text-[11px] font-bold text-indigo-700/90 mt-0.5" dir="ltr">${escapeHtml(item.nightRange)}</div>`
+            : '';
+
           const mCell = item.hasMorning
             ? (inPayroll
-                ? `<div class="font-bold text-sky-900">${formatMoney(item.morningPay)}</div><div class="text-xs text-slate-500">${item.morningHours.toFixed(1)} س</div>`
-                : `<div class="text-xs text-slate-400 line-through">${formatMoney(item.morningPay)}</div><div class="text-[11px] text-slate-400">للشهر القادم</div>`)
+                ? `<div class="font-bold text-sky-900">${formatMoney(item.morningPay)}</div><div class="text-xs text-slate-500">${item.morningHours.toFixed(1)} س</div>${mTimeHtml}`
+                : `<div class="text-xs text-slate-400 line-through">${formatMoney(item.morningPay)}</div><div class="text-[11px] text-slate-400">للشهر القادم</div>${mTimeHtml}`)
             : '<span class="text-slate-300">—</span>';
 
           const eCell = item.hasEvening
             ? (inEvening
-                ? `<div class="font-bold text-amber-800">${formatMoney(item.eveningPay)}</div><div class="text-xs text-slate-500">${item.eveningLabel}</div>`
-                : `<div class="text-xs text-slate-400 line-through">${formatMoney(item.eveningPay)}</div><div class="text-[11px] text-slate-400">للشهر السابق</div>`)
+                ? `<div class="font-bold text-amber-800">${formatMoney(item.eveningPay)}</div><div class="text-xs text-slate-500">${item.eveningLabel}</div>${eTimeHtml}`
+                : `<div class="text-xs text-slate-400 line-through">${formatMoney(item.eveningPay)}</div><div class="text-[11px] text-slate-400">للشهر السابق</div>${eTimeHtml}`)
             : '<span class="text-slate-300">—</span>';
 
           const nCell = item.hasNight
             ? (inPayroll
-                ? `<div class="font-bold text-indigo-900">${formatMoney(item.nightPay)}</div><div class="text-xs text-slate-500">${item.nightHours.toFixed(1)} س</div>`
-                : `<div class="text-xs text-slate-400 line-through">${formatMoney(item.nightPay)}</div><div class="text-[11px] text-slate-400">للشهر القادم</div>`)
+                ? `<div class="font-bold text-indigo-900">${formatMoney(item.nightPay)}</div><div class="text-xs text-slate-500">${item.nightHours.toFixed(1)} س</div>${nTimeHtml}`
+                : `<div class="text-xs text-slate-400 line-through">${formatMoney(item.nightPay)}</div><div class="text-[11px] text-slate-400">للشهر القادم</div>${nTimeHtml}`)
             : '<span class="text-slate-300">—</span>';
 
           const notesHtml = item.notes ? `<div class="text-xs text-slate-400 mt-0.5">${escapeHtml(item.notes)}</div>` : '';
