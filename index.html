@@ -49,6 +49,7 @@
       border-color: #334155 !important;
     }
     html.dark #ringTrackCircle { stroke: #1e293b !important; }
+    html.dark tbody tr:hover { background-color: rgba(51, 65, 85, 0.45) !important; }
     .tabular-nums, #punchElapsedDisplay, #punchStartTimeDisplay, table td, #kpiMorningPay, #kpiPartialMorningPay, #kpiEveningPay, #kpiNightPay, #kpiTotalPay, #liveMorningPay, #liveEveningPay, #liveNightPay, #liveTotalPay {
       font-variant-numeric: tabular-nums;
     }
@@ -2004,9 +2005,15 @@
 
       document.getElementById('chkMorning').checked = Boolean(item.hasMorning);
       if (item.hasMorning) {
-        document.getElementById('morningStart').value = '08:00';
-        const mEndMin = 8 * 60 + Math.round((item.morningHours || 7) * 60);
-        document.getElementById('morningEnd').value = `${String(Math.min(23, Math.floor(mEndMin / 60))).padStart(2, '0')}:${String(mEndMin % 60).padStart(2, '0')}`;
+        const mMatch = item.morningRange && item.morningRange.match(/(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})/);
+        if (mMatch) {
+          document.getElementById('morningStart').value = mMatch[1];
+          document.getElementById('morningEnd').value = mMatch[2];
+        } else {
+          document.getElementById('morningStart').value = '08:00';
+          const mEndMin = 8 * 60 + Math.round((item.morningHours || 7) * 60);
+          document.getElementById('morningEnd').value = `${String(Math.min(23, Math.floor(mEndMin / 60))).padStart(2, '0')}:${String(mEndMin % 60).padStart(2, '0')}`;
+        }
       }
 
       document.getElementById('chkEvening').checked = Boolean(item.hasEvening);
@@ -2022,9 +2029,15 @@
 
       document.getElementById('chkNight').checked = Boolean(item.hasNight);
       if (item.hasNight) {
-        document.getElementById('nightStart').value = '20:00';
-        const nEndMin = (20 * 60 + Math.round((item.nightHours || 12) * 60)) % (24 * 60);
-        document.getElementById('nightEnd').value = `${String(Math.floor(nEndMin / 60)).padStart(2, '0')}:${String(nEndMin % 60).padStart(2, '0')}`;
+        const nMatch = item.nightRange && item.nightRange.match(/(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})/);
+        if (nMatch) {
+          document.getElementById('nightStart').value = nMatch[1];
+          document.getElementById('nightEnd').value = nMatch[2];
+        } else {
+          document.getElementById('nightStart').value = '20:00';
+          const nEndMin = (20 * 60 + Math.round((item.nightHours || 12) * 60)) % (24 * 60);
+          document.getElementById('nightEnd').value = `${String(Math.floor(nEndMin / 60)).padStart(2, '0')}:${String(nEndMin % 60).padStart(2, '0')}`;
+        }
       }
 
       updateFormPreview();
