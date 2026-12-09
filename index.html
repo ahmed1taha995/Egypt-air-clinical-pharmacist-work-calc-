@@ -49,6 +49,28 @@
       border-color: #334155 !important;
     }
     html.dark #ringTrackCircle { stroke: #1e293b !important; }
+    .tabular-nums, #punchElapsedDisplay, #punchStartTimeDisplay, table td, #kpiMorningPay, #kpiPartialMorningPay, #kpiEveningPay, #kpiNightPay, #kpiTotalPay, #liveMorningPay, #liveEveningPay, #liveNightPay, #liveTotalPay {
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.12);
+    }
+    html.dark .kpi-card:hover {
+      box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.45);
+    }
+    .main-tab-btn.active-tab {
+      background-color: #0284c7;
+      color: #ffffff !important;
+      box-shadow: 0 4px 12px -2px rgba(2, 132, 199, 0.35);
+    }
+    html.dark .main-tab-btn.active-tab {
+      background-color: #0ea5e9;
+      color: #0f172a !important;
+    }
     input[type="time"], input[type="date"], input[type="month"], select {
       direction: ltr;
       text-align: center;
@@ -69,9 +91,11 @@
       will-change: transform, opacity;
     }
     @media print {
-      header button, #punchHeroSection, #manualEntrySection, #actionsBarSection, .no-print {
+      header button, #punchHeroSection, #manualEntrySection, #actionsBarSection, #mainViewTabs, .no-print {
         display: none !important;
       }
+      #kpiSummarySection { display: grid !important; }
+      #shiftsTableSection { display: block !important; }
       body { background: #fff !important; }
       section { box-shadow: none !important; border-color: #cbd5e1 !important; }
       #printHeader { display: block !important; }
@@ -86,7 +110,7 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- Header -->
-  <header class="bg-[#00A8E8] text-white shadow-md">
+  <header class="bg-gradient-to-l from-[#00A8E8] to-[#0077B6] text-white shadow-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -146,6 +170,23 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
+    <!-- Clean 2-Tab Navigation: Main (Punch + Summary) vs Log Table -->
+    <div id="mainViewTabs" class="bg-white rounded-2xl p-1.5 border border-slate-200 shadow-sm grid grid-cols-2 gap-1.5 no-print" role="tablist">
+      <button type="button" id="tabBtnMain" data-view-tab="main" role="tab" aria-selected="true" class="main-tab-btn active-tab py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 transition cursor-pointer flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
+        </svg>
+        البصمة والملخص
+      </button>
+      <button type="button" id="tabBtnLog" data-view-tab="log" role="tab" aria-selected="false" class="main-tab-btn py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 hover:bg-slate-50 transition cursor-pointer flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0112 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125" />
+        </svg>
+        سجل الأيام والشفتات
+        <span id="tabLogCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-200/80 text-slate-700">0</span>
+      </button>
+    </div>
+
     <!-- Print-Only Payslip Header -->
     <div id="printHeader" class="hidden text-center pb-4 border-b-2 border-slate-300">
       <h2 class="text-xl font-extrabold text-slate-900">كشف ساعات العمل ومرتب الصيدلي — مستشفى مصر للطيران</h2>
@@ -160,7 +201,7 @@
           <!-- Outer Ring -->
           <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
             <circle id="ringTrackCircle" cx="50" cy="50" r="46" fill="none" stroke="#e2e8f0" stroke-width="2.2" />
-            <circle id="ringProgress" cx="50" cy="50" r="46" fill="none" stroke="#00A8E8" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289" class="transition-all duration-500" />
+            <circle id="ringProgress" cx="50" cy="50" r="46" fill="none" stroke="#00A8E8" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289" class="transition-all duration-500" />
           </svg>
 
           <!-- Top Pause / Active Indicator -->
@@ -171,7 +212,14 @@
 
           <!-- Inner Content -->
           <div class="text-center px-6 z-10 flex flex-col items-center">
-            <span id="punchDateDisplay" class="text-sm font-bold text-slate-400 mb-1">08/12</span>
+            <div id="punchShiftIconBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-extrabold mb-1.5 shadow-xs">
+              <span title="صباحي">☀️</span>
+              <span class="text-slate-300">•</span>
+              <span title="عيادات">🏥</span>
+              <span class="text-slate-300">•</span>
+              <span title="نايت">🌙</span>
+            </div>
+            <span id="punchDateDisplay" class="text-sm font-bold text-slate-400 mb-0.5">08/12</span>
             <div id="punchMainTitle" class="text-xl sm:text-2xl font-extrabold text-slate-800 leading-tight">
               اضغط لبدء اليوم
             </div>
@@ -242,17 +290,26 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="p-3.5 rounded-2xl border border-sky-200 bg-sky-50/50">
-            <div id="liveMorningTitle" class="text-xs font-bold text-sky-800">الصباحي (8ص – 3م)</div>
+            <div class="flex items-center gap-1.5 text-xs font-bold text-sky-800">
+              <span>☀️</span>
+              <span id="liveMorningTitle">الصباحي (8ص – 3م)</span>
+            </div>
             <div id="liveMorningPay" class="text-lg font-extrabold text-slate-900 mt-1">0 ج.م</div>
             <div id="liveMorningHrs" class="text-xs text-slate-500">0.0 ساعة</div>
           </div>
           <div class="p-3.5 rounded-2xl border border-amber-200 bg-amber-50/50">
-            <div id="liveEveningTitle" class="text-xs font-bold text-amber-800">الوسطي / عيادات (3م – 8م)</div>
+            <div class="flex items-center gap-1.5 text-xs font-bold text-amber-800">
+              <span>🏥</span>
+              <span id="liveEveningTitle">الوسطي / عيادات (3م – 8م)</span>
+            </div>
             <div id="liveEveningPay" class="text-lg font-extrabold text-slate-900 mt-1">0 ج.م</div>
             <div id="liveEveningHrs" class="text-xs text-slate-500">—</div>
           </div>
           <div class="p-3.5 rounded-2xl border border-indigo-200 bg-indigo-50/50">
-            <div id="liveNightTitle" class="text-xs font-bold text-indigo-800">الليلي (8م – 8ص)</div>
+            <div class="flex items-center gap-1.5 text-xs font-bold text-indigo-800">
+              <span>🌙</span>
+              <span id="liveNightTitle">الليلي (8م – 8ص)</span>
+            </div>
             <div id="liveNightPay" class="text-lg font-extrabold text-slate-900 mt-1">0 ج.م</div>
             <div id="liveNightHrs" class="text-xs text-slate-500">0.0 ساعة</div>
           </div>
@@ -320,60 +377,85 @@
     </section>
 
     <!-- Summary KPI Cards (By Days + Dedicated <6h Partial Morning Card) -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+    <section id="kpiSummarySection" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+      <div class="kpi-card bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full">صباحي كامل (≥6 س)</span>
+          <span class="inline-flex items-center gap-1 text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" /></svg>
+            صباحي كامل (≥6 س)
+          </span>
           <span id="kpiMorningHours" class="text-xs font-extrabold text-sky-700">0 يوم</span>
         </div>
         <div id="kpiMorningPay" class="text-2xl font-extrabold text-slate-900">0 ج.م</div>
         <p class="text-xs text-slate-500 mt-1">أجر 8 ساعات (720 / 920 ج)</p>
       </div>
 
-      <div class="bg-white rounded-2xl p-4 border border-cyan-200 shadow-sm">
+      <div class="kpi-card bg-white rounded-2xl p-4 border border-cyan-200/80 shadow-sm">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-cyan-800 bg-cyan-50 px-2.5 py-1 rounded-full">أقل من 6 ساعات</span>
+          <span class="inline-flex items-center gap-1 text-xs font-bold text-cyan-800 bg-cyan-50 px-2.5 py-1 rounded-full">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            أقل من 6 ساعات
+          </span>
           <span id="kpiPartialMorningHours" class="text-xs font-extrabold text-cyan-700">0.0 ساعة</span>
         </div>
         <div id="kpiPartialMorningPay" class="text-2xl font-extrabold text-slate-900">0 ج.م</div>
         <p id="kpiPartialMorningDays" class="text-xs text-slate-500 mt-1">0 يوم (محسوب بالساعة)</p>
       </div>
 
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+      <div class="kpi-card bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">العيادات المسائية</span>
+          <span class="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12h-15m15 0a7.5 7.5 0 00-15 0m15 0v2.25a2.25 2.25 0 01-2.25 2.25h-10.5A2.25 2.25 0 014.5 14.25V12" /></svg>
+            العيادات المسائية
+          </span>
           <span id="kpiEveningCount" class="text-xs font-extrabold text-amber-700">0 يوم</span>
         </div>
         <div id="kpiEveningPay" class="text-2xl font-extrabold text-slate-900">0 ج.م</div>
         <p id="kpiEveningRangeHint" class="text-xs text-slate-500 mt-1">من 1 إلى آخر الشهر (270 / 540)</p>
       </div>
 
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+      <div class="kpi-card bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">الشفت الليلي</span>
+          <span class="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" /></svg>
+            الشفت الليلي
+          </span>
           <span id="kpiNightHours" class="text-xs font-extrabold text-indigo-700">0 يوم</span>
         </div>
         <div id="kpiNightPay" class="text-2xl font-extrabold text-slate-900">0 ج.م</div>
         <p class="text-xs text-slate-500 mt-1">8 م – 8 ص (بالساعة)</p>
       </div>
 
-      <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-4 shadow-sm">
+      <div class="kpi-card bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 text-white rounded-2xl p-4 shadow-md ring-1 ring-emerald-400/30">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-full">الصافي (خالص الضرائب)</span>
+          <span class="inline-flex items-center gap-1 text-xs font-bold bg-white/20 px-2.5 py-1 rounded-full">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3" /></svg>
+            الصافي (خالص الضرائب)
+          </span>
           <span id="kpiTotalHours" class="text-xs font-extrabold text-emerald-100">0 يوم</span>
         </div>
-        <div id="kpiTotalPay" class="text-2xl font-extrabold">0 ج.م</div>
-        <p id="kpiTotalDays" class="text-xs text-emerald-100 mt-1">إجمالي الأيام والفلوس</p>
+        <div id="kpiTotalPay" class="text-2xl font-extrabold tracking-tight">0 ج.م</div>
+        <p id="kpiTotalDays" class="text-xs text-emerald-100/90 mt-1">إجمالي الأيام والفلوس</p>
       </div>
     </section>
 
-    <!-- Manual Entry Section (Forgotten Days & Manual Date Entry) -->
+    <!-- Manual Entry Section (Smart Collapsible — opens with 1 tap or when editing) -->
     <section id="manualEntrySection" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-4">
-      <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/70">
-        <div>
-          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">إدخال يدوي للتواريخ والأيام الفائتة</h2>
-          <p class="text-xs text-slate-500">لو نسيت تسجل يوم، اختر تاريخه من هنا وحدد الشفتات (أو اضغط يوم 24 ساعة)</p>
+      <button id="btnToggleManualEntry" type="button" aria-expanded="false" class="w-full px-5 py-3.5 flex items-center justify-between gap-3 bg-slate-50/70 hover:bg-slate-100/80 transition cursor-pointer text-right">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-extrabold text-base shrink-0">+</span>
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">إدخال يدوي للتواريخ والأيام الفائتة</h2>
+            <p class="text-xs text-slate-500">اضغط هنا لإضافة شفت سابق أو تسجيل يوم 24 ساعة يدوياً</p>
+          </div>
         </div>
+        <svg id="manualEntryChevron" class="w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+        </svg>
+      </button>
+
+      <div id="manualEntryCollapsible" class="hidden border-t border-slate-100">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/40">
         <div class="flex flex-wrap items-center gap-2.5">
           <button id="btnQuickFill24h" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition cursor-pointer">
             تحديد يوم 24 ساعة كامل
@@ -537,6 +619,7 @@
           </button>
         </div>
       </div>
+      </div>
     </section>
 
     <!-- Actions & Export Bar -->
@@ -587,8 +670,8 @@
       </div>
     </section>
 
-    <!-- Shifts Table -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <!-- Shifts Table (Exact same format, in its own dedicated tab!) -->
+    <section id="shiftsTableSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
         <h2 class="text-base font-extrabold text-slate-900">سجل الأيام والشفتات</h2>
         <span id="tableCountBadge" class="text-xs font-bold text-slate-500">0 سجل</span>
@@ -1320,8 +1403,14 @@
       const cancelBtn = document.getElementById('btnCancelPunch');
       const badge = document.getElementById('liveActiveBadge');
 
+      const shiftIconBadge = document.getElementById('punchShiftIconBadge');
       if (!activePunch) {
         ringProg.style.strokeDashoffset = '289';
+        ringProg.style.stroke = '#00A8E8';
+        if (shiftIconBadge) {
+          shiftIconBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-extrabold mb-1.5';
+          shiftIconBadge.innerHTML = '<span title="صباحي">☀️</span><span class="text-slate-300">•</span><span title="عيادات">🏥</span><span class="text-slate-300">•</span><span title="نايت">🌙</span>';
+        }
         dot.className = 'w-2 h-2 rounded-full bg-slate-400';
         label.textContent = 'جاهز للبصمة';
         title.textContent = 'اضغط البصمة لبدء اليوم';
@@ -1353,8 +1442,37 @@
       const hhStr = String(startObj.getHours()).padStart(2, '0');
       const mmStr = String(startObj.getMinutes()).padStart(2, '0');
 
-      const pct = Math.min(1, elapsedMs / (24 * 3600000));
-      ringProg.style.strokeDashoffset = String(289 * (1 - pct));
+      const ringSplit = calculateAutoSplit(activePunch.startMs, nowMs, config.degree);
+      let pct = Math.min(1, elapsedMs / (24 * 3600000));
+      let ringStroke = '#0284c7';
+      if (ringSplit.hasNight) {
+        pct = Math.min(1, (ringSplit.nightHours || 0) / 12);
+        ringStroke = '#7c3aed';
+      } else if (ringSplit.hasEvening) {
+        pct = Math.min(1, (ringSplit.eveningHours || 0) / (ringSplit.eveningPay >= config.eveningFullPay ? 5 : 2.5));
+        ringStroke = '#f59e0b';
+      } else if (ringSplit.hasMorning) {
+        const thresh = config.morningThreshold || 6;
+        pct = Math.min(1, (ringSplit.morningHours || 0) / thresh);
+        ringStroke = ringSplit.morningHours >= thresh - 0.001 ? '#10b981' : '#0284c7';
+      }
+      ringProg.style.stroke = ringStroke;
+      ringProg.style.strokeDashoffset = String(289 * (1 - Math.max(0.03, pct)));
+      if (shiftIconBadge) {
+        if (ringSplit.hasNight) {
+          shiftIconBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold mb-1.5';
+          shiftIconBadge.textContent = '🌙 شفت النايت';
+        } else if (ringSplit.hasEvening) {
+          shiftIconBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold mb-1.5';
+          shiftIconBadge.textContent = '🏥 العيادات المسائية';
+        } else if (ringSplit.hasMorning) {
+          const isFullM = ringSplit.morningHours >= (config.morningThreshold || 6) - 0.001;
+          shiftIconBadge.className = isFullM
+            ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold mb-1.5'
+            : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold mb-1.5';
+          shiftIconBadge.textContent = isFullM ? '☀️ صباحي كامل ✓' : '☀️ الشفت الصباحي';
+        }
+      }
 
       dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
       label.textContent = 'الشفت نشط (اضغط البصمة للانصراف)';
@@ -1815,6 +1933,8 @@
       }
 
       document.getElementById('tableCountBadge').textContent = `${list.length} يوم`;
+      const tabBadge = document.getElementById('tabLogCountBadge');
+      if (tabBadge) tabBadge.textContent = String(list.length);
       document.getElementById('kpiMorningHours').textContent = `${sumMFullDays} يوم`;
       document.getElementById('kpiMorningPay').textContent = formatMoney(sumMFullPay);
       document.getElementById('kpiPartialMorningHours').textContent = `${sumMPartHrs.toFixed(1)} ساعة`;
@@ -1872,6 +1992,15 @@
       updateFormPreview();
       document.getElementById('btnAddEntryLabel').textContent = 'حفظ التعديل';
       document.getElementById('btnCancelEditEntry').classList.remove('hidden');
+      if (typeof window._setMainViewTab === 'function') window._setMainViewTab('main');
+      const manualBox = document.getElementById('manualEntryCollapsible');
+      const manualChev = document.getElementById('manualEntryChevron');
+      const manualToggle = document.getElementById('btnToggleManualEntry');
+      if (manualBox && manualBox.classList.contains('hidden')) {
+        manualBox.classList.remove('hidden');
+        if (manualChev) manualChev.classList.add('rotate-180');
+        if (manualToggle) manualToggle.setAttribute('aria-expanded', 'true');
+      }
       document.getElementById('manualEntrySection').scrollIntoView({ behavior: 'smooth', block: 'start' });
       showToast(`جاري تعديل سجل يوم ${item.date}`);
     }
@@ -2499,6 +2628,41 @@
           saveState();
           applyDarkMode();
           showToast(config.darkMode ? 'تم تفعيل الوضع الليلي 🌙' : 'تم تفعيل الوضع النهاري ☀️');
+        });
+      }
+
+      // 2-Tab View Switcher: Main (Punch + Summary + Manual Entry) vs Exact Log Table
+      function setMainViewTab(tab) {
+        const isLog = tab === 'log';
+        const punchSec = document.getElementById('punchHeroSection');
+        const kpiSec = document.getElementById('kpiSummarySection');
+        const manualSec = document.getElementById('manualEntrySection');
+        const tableSec = document.getElementById('shiftsTableSection');
+        if (punchSec) punchSec.classList.toggle('hidden', isLog);
+        if (kpiSec) kpiSec.classList.toggle('hidden', isLog);
+        if (manualSec) manualSec.classList.toggle('hidden', isLog);
+        if (tableSec) tableSec.classList.toggle('hidden', !isLog);
+        document.querySelectorAll('[data-view-tab]').forEach((btn) => {
+          const active = btn.getAttribute('data-view-tab') === tab;
+          btn.classList.toggle('active-tab', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+      }
+      window._setMainViewTab = setMainViewTab;
+      document.querySelectorAll('[data-view-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => setMainViewTab(btn.getAttribute('data-view-tab')));
+      });
+
+      const btnToggleManual = document.getElementById('btnToggleManualEntry');
+      if (btnToggleManual) {
+        btnToggleManual.addEventListener('click', () => {
+          const box = document.getElementById('manualEntryCollapsible');
+          const chev = document.getElementById('manualEntryChevron');
+          if (!box) return;
+          const willOpen = box.classList.contains('hidden');
+          box.classList.toggle('hidden', !willOpen);
+          if (chev) chev.classList.toggle('rotate-180', willOpen);
+          btnToggleManual.setAttribute('aria-expanded', String(willOpen));
         });
       }
 
