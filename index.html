@@ -1952,11 +1952,11 @@
                 : `<div class="text-xs text-slate-400 line-through">${formatMoney(item.nightPay)}</div><div class="text-[11px] text-slate-400">للشهر القادم</div>${nTimeHtml}`)
             : '<span class="text-slate-300">—</span>';
 
-          const notesHtml = item.notes ? `<div class="text-xs text-slate-400 mt-0.5">${escapeHtml(item.notes)}</div>` : '';
+          const notesHtml = item.notes ? `<div class="text-[11px] font-normal text-slate-400 mt-0.5 max-w-[135px] whitespace-normal break-words leading-snug">${escapeHtml(item.notes)}</div>` : '';
 
           return `
             <tr class="hover:bg-slate-50/80 transition">
-              <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">${item.date}${notesHtml}</td>
+              <td class="py-3 px-3.5 font-bold text-slate-800 align-top"><div class="whitespace-nowrap">${item.date}</div>${notesHtml}</td>
               <td class="py-3 px-3">${degBadge}</td>
               <td class="py-3 px-4 bg-sky-50/30">${mCell}</td>
               <td class="py-3 px-4 bg-amber-50/30">${eCell}</td>
