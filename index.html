@@ -1925,13 +1925,13 @@
           const nIsEst = !item.nightRange && item.hasNight;
 
           const mTimeHtml = mRangeText
-            ? `<div class="hr-time-morning text-[11px] font-bold ${mIsEst ? 'text-slate-400' : 'text-sky-700'} mt-0.5 flex items-center gap-1 whitespace-nowrap" dir="ltr"><span>${escapeHtml(mRangeText)}</span>${item.isMakeup ? '<span class="px-1.5 rounded bg-amber-100 text-amber-800 text-[10px]" dir="rtl">تعويض</span>' : ''}${mIsEst ? '<span class="text-[10px] opacity-75" dir="rtl">(تقديري)</span>' : ''}</div>`
+            ? `<div class="hr-time-morning text-[11px] font-bold text-sky-700 mt-0.5 flex items-center gap-1 whitespace-nowrap" dir="ltr"><span>${escapeHtml(mRangeText)}</span>${item.isMakeup ? '<span class="px-1.5 rounded bg-amber-100 text-amber-800 text-[10px]" dir="rtl">تعويض</span>' : ''}</div>`
             : '';
           const eTimeHtml = item.eveningRange
             ? `<div class="hr-time-evening text-[11px] font-bold text-amber-700 mt-0.5 flex items-center gap-1 whitespace-nowrap" dir="ltr"><span>${escapeHtml(item.eveningRange)}</span>${item.isMakeup ? '<span class="px-1.5 rounded bg-amber-100 text-amber-800 text-[10px]" dir="rtl">تعويض</span>' : ''}</div>`
             : '';
           const nTimeHtml = nRangeText
-            ? `<div class="hr-time-night text-[11px] font-bold ${nIsEst ? 'text-slate-400' : 'text-indigo-700'} mt-0.5 flex items-center gap-1 whitespace-nowrap" dir="ltr"><span>${escapeHtml(nRangeText)}</span>${nIsEst ? '<span class="text-[10px] opacity-75" dir="rtl">(تقديري)</span>' : ''}</div>`
+            ? `<div class="hr-time-night text-[11px] font-bold text-indigo-700 mt-0.5 whitespace-nowrap" dir="ltr">${escapeHtml(nRangeText)}</div>`
             : '';
 
           const mCell = item.hasMorning
