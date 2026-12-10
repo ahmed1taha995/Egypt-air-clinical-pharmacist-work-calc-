@@ -67,14 +67,20 @@
       box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.45);
     }
     .main-tab-btn.active-tab {
-      background-color: #0284c7;
+      background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%) !important;
       color: #ffffff !important;
-      box-shadow: 0 4px 12px -2px rgba(2, 132, 199, 0.35);
+      box-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.45);
+    }
+    .main-tab-btn.active-tab #tabLogCountBadge {
+      background-color: rgba(255, 255, 255, 0.25) !important;
+      color: #ffffff !important;
     }
     html.dark .main-tab-btn.active-tab {
-      background-color: #0ea5e9;
-      color: #0f172a !important;
+      background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%) !important;
+      color: #ffffff !important;
+      box-shadow: 0 4px 16px -2px rgba(37, 99, 235, 0.55);
     }
+    html.dark .donut-center-val { fill: #f8fafc !important; }
     input[type="time"], input[type="date"], input[type="month"], select {
       direction: ltr;
       text-align: center;
@@ -174,20 +180,26 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-    <!-- Clean 2-Tab Navigation: Main (Punch + Summary) vs Log Table -->
-    <div id="mainViewTabs" class="bg-white rounded-2xl p-1.5 border border-slate-200 shadow-sm grid grid-cols-2 gap-1.5 no-print" role="tablist">
-      <button type="button" id="tabBtnMain" data-view-tab="main" role="tab" aria-selected="true" class="main-tab-btn active-tab py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 transition cursor-pointer flex items-center justify-center gap-2">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+    <!-- Clean 3-Tab Navigation: Main / Log Table / Smart Analytics -->
+    <div id="mainViewTabs" class="bg-white rounded-2xl p-1.5 border border-slate-200 shadow-sm grid grid-cols-3 gap-1.5 no-print" role="tablist">
+      <button type="button" id="tabBtnMain" data-view-tab="main" role="tab" aria-selected="true" class="main-tab-btn active-tab py-2.5 px-2 sm:px-4 rounded-xl text-[11px] sm:text-sm font-extrabold text-slate-600 transition cursor-pointer flex items-center justify-center gap-1.5">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
         </svg>
-        البصمة والملخص
+        <span>البصمة والملخص</span>
       </button>
-      <button type="button" id="tabBtnLog" data-view-tab="log" role="tab" aria-selected="false" class="main-tab-btn py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 hover:bg-slate-50 transition cursor-pointer flex items-center justify-center gap-2">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <button type="button" id="tabBtnLog" data-view-tab="log" role="tab" aria-selected="false" class="main-tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-[11px] sm:text-sm font-extrabold text-slate-600 hover:bg-slate-50 transition cursor-pointer flex items-center justify-center gap-1.5">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0112 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125" />
         </svg>
-        سجل الأيام والشفتات
-        <span id="tabLogCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-200/80 text-slate-700">0</span>
+        <span>السجل</span>
+        <span id="tabLogCountBadge" class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-200/80 text-slate-700">0</span>
+      </button>
+      <button type="button" id="tabBtnStats" data-view-tab="stats" role="tab" aria-selected="false" class="main-tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-[11px] sm:text-sm font-extrabold text-slate-600 hover:bg-slate-50 transition cursor-pointer flex items-center justify-center gap-1.5">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+        </svg>
+        <span>الإحصاءات</span>
       </button>
     </div>
 
@@ -709,6 +721,134 @@
       </div>
     </section>
 
+
+    <!-- Analytics & Smart Insights Section (Tab 3) -->
+    <section id="statsAnalyticsSection" class="hidden space-y-5 no-print">
+
+      <!-- Top Header + Cycle Label -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <span>📊</span>
+            <span>لوحة الإحصاءات والتحليل الذكي</span>
+          </h2>
+          <p id="statsCycleSubtitle" class="text-xs text-slate-500 mt-0.5">تحليل شامل لأداء شفتاتك ودخلك في الدورة المحددة</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnStatsPrevMonth" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 cursor-pointer">&rarr;</button>
+          <span id="statsMonthPill" class="px-3.5 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 text-xs font-extrabold">الدورة الحالية</span>
+          <button type="button" id="btnStatsNextMonth" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 cursor-pointer">&larr;</button>
+        </div>
+      </div>
+
+      <!-- 1. Smart Insights Commentary Cards -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+            <span>💡</span>
+            <span>المساعد التحليلي الذكي (توصيات من بياناتك)</span>
+          </h3>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">تحديث تلقائي</span>
+        </div>
+        <div id="statsSmartInsights" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- 2. Monthly Goal Tracker & Projection -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <span>🎯</span>
+              <span>متابعة الهدف الشهري وتوقع نهاية الدورة</span>
+            </h3>
+            <p id="statsGoalSubtext" class="text-xs text-slate-500 mt-0.5">حدد هدفك الشهري لمتابعة تقدمك لحظة بلحظة</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="inputMonthlyGoal" class="text-xs font-bold text-slate-600 whitespace-nowrap">هدفك (ج.م):</label>
+            <input id="inputMonthlyGoal" type="number" min="1000" step="500" placeholder="15000" class="w-28 border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-extrabold text-center bg-white" />
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs font-extrabold">
+            <span id="statsGoalProgressText" class="text-blue-700">0% من الهدف</span>
+            <span id="statsGoalRemainingText" class="text-slate-600">المتبقي: 0 ج.م</span>
+          </div>
+          <div class="w-full h-3.5 rounded-full bg-slate-100 overflow-hidden">
+            <div id="statsGoalBar" class="h-full rounded-full bg-gradient-to-l from-blue-600 to-emerald-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+            <span id="statsGoalPlanText" class="font-bold text-slate-600"></span>
+            <span id="statsProjectionBadge" class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Golden Metrics Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="kpi-card bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-blue-700 bg-blue-50 inline-block px-2.5 py-1 rounded-full mb-2">متوسط الساعة الفعلي</div>
+          <div id="statEffectiveRate" class="text-2xl font-extrabold text-slate-900 tabular-nums">0 ج/س</div>
+          <p id="statEffectiveRateSub" class="text-xs text-slate-500 mt-1">مقارنة بالأجر الرسمي</p>
+        </div>
+        <div class="kpi-card bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-emerald-700 bg-emerald-50 inline-block px-2.5 py-1 rounded-full mb-2">متوسط دخل اليوم</div>
+          <div id="statAvgDayPay" class="text-2xl font-extrabold text-slate-900 tabular-nums">0 ج.م</div>
+          <p id="statAvgDayHrs" class="text-xs text-slate-500 mt-1">متوسط 0.0 س / يوم</p>
+        </div>
+        <div class="kpi-card bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-amber-700 bg-amber-50 inline-block px-2.5 py-1 rounded-full mb-2">أعلى يوم دخل</div>
+          <div id="statBestDayPay" class="text-2xl font-extrabold text-slate-900 tabular-nums">0 ج.م</div>
+          <p id="statBestDayDate" class="text-xs text-slate-500 mt-1">—</p>
+        </div>
+        <div class="kpi-card bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-purple-700 bg-purple-50 inline-block px-2.5 py-1 rounded-full mb-2">نمط الشفتات</div>
+          <div id="statPatternMain" class="text-2xl font-extrabold text-slate-900 tabular-nums">0 يوم 24س</div>
+          <p id="statPatternSub" class="text-xs text-slate-500 mt-1">صباحي كامل 0% • تعويض 0</p>
+        </div>
+      </div>
+
+      <!-- 4. Charts Grid: Donut Share + 6-Month Comparison Bar Chart -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mb-4">توزيع الدخل حسب نوع الشفت</h3>
+          <div class="flex flex-col sm:flex-row items-center justify-around gap-5">
+            <div id="statsDonutWrap" class="w-44 h-44 flex items-center justify-center shrink-0"></div>
+            <div id="statsDonutLegend" class="w-full sm:w-auto space-y-2.5 text-xs font-bold"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">مقارنة صافي الدخل (آخر 6 شهور)</h3>
+            <span id="statsMomBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">—</span>
+          </div>
+          <div id="stats6MonthChart" class="w-full overflow-x-auto"></div>
+        </div>
+      </div>
+
+      <!-- 5. Heatmap Calendar + Weekday Performance -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">خريطة نشاط الشهر (Heatmap)</h3>
+            <div class="flex items-center gap-1.5 text-[10px] font-bold text-slate-500">
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-slate-200 inline-block"></i>راحة</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-sky-400 inline-block"></i>شفت</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-amber-400 inline-block"></i>شفتين</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-purple-600 inline-block"></i>24س/نايت</span>
+            </div>
+          </div>
+          <div id="statsHeatmapGrid" class="grid grid-cols-7 gap-1.5 text-center"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900">تحليل أيام الأسبوع (متوسط الدخل)</h3>
+          <div id="statsWeekdayBars" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+    </section>
+
   </main>
 
   <!-- Edit Start Time Modal -->
@@ -924,6 +1064,7 @@
       autoStopPlan: 'ask',
       nightCheckinTime: '00:00',
       darkMode: false,
+      monthlyGoal: 15000,
       normalRate: 90,
       mastersRate: 115,
       morningThreshold: 6,
@@ -2002,7 +2143,367 @@
       document.getElementById('kpiTotalHours').textContent = `${list.length} يوم`;
       document.getElementById('kpiTotalPay').textContent = formatMoney(sumTP);
       document.getElementById('kpiTotalDays').textContent = `إجمالي ${list.length} أيام مسجلة`;
+      if (typeof renderStatsAnalytics === 'function') renderStatsAnalytics();
     }
+
+    function computeCycleTotalsForMonth(ymStr) {
+      const range = getPayrollRange(ymStr);
+      let mFullDays = 0, mFullPay = 0, mPartDays = 0, mPartHrs = 0, mPartPay = 0;
+      let mPay = 0, mHrs = 0, eCount = 0, ePay = 0, eHrs = 0, nDays = 0, nPay = 0, nHrs = 0;
+      let totalPay = 0, totalHrs = 0, daysWorked = 0, full24hCount = 0, makeupCount = 0;
+      let near6hCount = 0, near6hMissedPay = 0;
+      let bestDay = null;
+      const dayPayMap = {};
+      const weekdayStats = Array.from({ length: 7 }, () => ({ days: 0, pay: 0 }));
+
+      const filtered = entries.filter(item => {
+        if (!range) return true;
+        const inPayroll = item.date >= range.startDate && item.date <= range.endDate;
+        const inEvening = item.date >= range.evStartDate && item.date <= range.evEndDate;
+        return inPayroll || inEvening;
+      });
+
+      filtered.forEach(item => {
+        const inPayroll = !range || (item.date >= range.startDate && item.date <= range.endDate);
+        const inEvening = !range || (item.date >= range.evStartDate && item.date <= range.evEndDate);
+        let rowPay = 0;
+        let rowHrs = 0;
+        let shiftCount = 0;
+
+        if (item.hasMorning && inPayroll) {
+          const mp = item.morningPay || 0;
+          const mh = item.morningHours || 0;
+          mPay += mp;
+          mHrs += mh;
+          rowPay += mp;
+          rowHrs += mh;
+          shiftCount += 1;
+          if (mh >= config.morningThreshold - 0.001) {
+            mFullDays += 1;
+            mFullPay += mp;
+          } else {
+            mPartDays += 1;
+            mPartHrs += mh;
+            mPartPay += mp;
+            if (mh >= 4.0 && mh < config.morningThreshold - 0.001) {
+              near6hCount += 1;
+              const fullPotential = config.morningFullHours * getRateForDegree(item.degree || config.degree);
+              near6hMissedPay += Math.max(0, fullPotential - mp);
+            }
+          }
+          if (item.isMakeup) makeupCount += 1;
+        }
+        if (item.hasEvening && inEvening) {
+          eCount += 1;
+          ePay += item.eveningPay || 0;
+          eHrs += item.eveningHours || 0;
+          rowPay += item.eveningPay || 0;
+          rowHrs += item.eveningHours || 0;
+          shiftCount += 1;
+        }
+        if (item.hasNight && inPayroll) {
+          nDays += 1;
+          nPay += item.nightPay || 0;
+          nHrs += item.nightHours || 0;
+          rowPay += item.nightPay || 0;
+          rowHrs += item.nightHours || 0;
+          shiftCount += 1;
+        }
+
+        if (rowPay > 0 || rowHrs > 0) {
+          daysWorked += 1;
+          totalPay += rowPay;
+          totalHrs += rowHrs;
+          if (item.hasMorning && item.hasEvening && item.hasNight && inPayroll) full24hCount += 1;
+          if (!bestDay || rowPay > bestDay.pay) bestDay = { date: item.date, pay: rowPay, hrs: rowHrs };
+          dayPayMap[item.date] = { pay: rowPay, hrs: rowHrs, shifts: shiftCount, hasNight: Boolean(item.hasNight && inPayroll), is24h: Boolean(item.hasMorning && item.hasEvening && item.hasNight) };
+
+          const dp = item.date.split('-').map(Number);
+          if (dp.length === 3) {
+            const wd = new Date(dp[0], dp[1] - 1, dp[2]).getDay();
+            weekdayStats[wd].days += 1;
+            weekdayStats[wd].pay += rowPay;
+          }
+        }
+      });
+
+      return {
+        range, filtered, mFullDays, mFullPay, mPartDays, mPartHrs, mPartPay,
+        mPay, mHrs, eCount, ePay, eHrs, nDays, nPay, nHrs,
+        totalPay, totalHrs, daysWorked, full24hCount, makeupCount,
+        near6hCount, near6hMissedPay, bestDay, dayPayMap, weekdayStats
+      };
+    }
+
+    function shiftMonthStr(ymStr, delta) {
+      const now = new Date();
+      let y = now.getFullYear(), m = now.getMonth() + 1;
+      if (ymStr && ymStr.includes('-')) {
+        const parts = ymStr.split('-').map(Number);
+        y = parts[0]; m = parts[1];
+      }
+      const d = new Date(y, m - 1 + delta, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function renderStatsAnalytics() {
+      const mVal = document.getElementById('filterMonth').value || shiftMonthStr('', 0);
+      const cur = computeCycleTotalsForMonth(mVal);
+      const prevYm = shiftMonthStr(mVal, -1);
+      const prev = computeCycleTotalsForMonth(prevYm);
+
+      const monthNamesAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+      const [cy, cm] = mVal.split('-').map(Number);
+      const monthLabelAr = `${monthNamesAr[(cm || 1) - 1]} ${cy}`;
+      const pillEl = document.getElementById('statsMonthPill');
+      if (pillEl) pillEl.textContent = monthLabelAr;
+      const subEl = document.getElementById('statsCycleSubtitle');
+      if (subEl && cur.range) {
+        subEl.textContent = `صباحي وليلي: ${cur.range.startDate} ← ${cur.range.endDate}  |  العيادات: ${cur.range.evStartDate} ← ${cur.range.evEndDate}`;
+      }
+
+      // 1. Golden Metrics
+      const officialRate = getRateForDegree(config.degree);
+      const effRate = cur.totalHrs > 0 ? cur.totalPay / cur.totalHrs : 0;
+      const rateDiff = effRate - officialRate;
+      document.getElementById('statEffectiveRate').textContent = `${effRate.toFixed(1)} ج/س`;
+      document.getElementById('statEffectiveRateSub').textContent = cur.totalHrs > 0
+        ? (rateDiff >= 0.5 ? `أعلى بـ +${rateDiff.toFixed(1)} ج/س من الرسمي (${officialRate})` : `السعر الرسمي: ${officialRate} ج/س`)
+        : `السعر الرسمي الحالي: ${officialRate} ج/س`;
+
+      const avgDay = cur.daysWorked > 0 ? cur.totalPay / cur.daysWorked : 0;
+      const avgHrs = cur.daysWorked > 0 ? cur.totalHrs / cur.daysWorked : 0;
+      document.getElementById('statAvgDayPay').textContent = formatMoney(Math.round(avgDay));
+      document.getElementById('statAvgDayHrs').textContent = `متوسط ${avgHrs.toFixed(1)} ساعة في اليوم (${cur.daysWorked} يوم)`;
+
+      document.getElementById('statBestDayPay').textContent = cur.bestDay ? formatMoney(cur.bestDay.pay) : '0 ج.م';
+      document.getElementById('statBestDayDate').textContent = cur.bestDay ? `يوم ${cur.bestDay.date} (${cur.bestDay.hrs.toFixed(1)} س)` : 'لا توجد أيام مسجلة';
+
+      const totalMorningDays = cur.mFullDays + cur.mPartDays;
+      const fullMPct = totalMorningDays > 0 ? Math.round((cur.mFullDays / totalMorningDays) * 100) : 0;
+      document.getElementById('statPatternMain').textContent = `${cur.full24hCount} يوم 24س`;
+      document.getElementById('statPatternSub').textContent = `صباحي كامل ${fullMPct}% • تعويض تأخير ${cur.makeupCount}`;
+
+      // 2. Goal Tracker & End-of-Cycle Projection
+      const goalVal = Number(config.monthlyGoal) || 15000;
+      const goalInput = document.getElementById('inputMonthlyGoal');
+      if (goalInput && document.activeElement !== goalInput) goalInput.value = goalVal;
+      const goalPct = goalVal > 0 ? Math.min(100, Math.round((cur.totalPay / goalVal) * 100)) : 0;
+      const remainingPay = Math.max(0, goalVal - cur.totalPay);
+      document.getElementById('statsGoalProgressText').textContent = `${goalPct}% من الهدف (${formatMoney(cur.totalPay)} / ${formatMoney(goalVal)})`;
+      document.getElementById('statsGoalRemainingText').textContent = remainingPay > 0 ? `المتبقي: ${formatMoney(remainingPay)}` : 'مبروك! تم تحقيق الهدف 🎉';
+      document.getElementById('statsGoalBar').style.width = `${goalPct}%`;
+
+      const fullMorningUnit = config.morningFullHours * officialRate;
+      const fullNightUnit = 12 * officialRate;
+      const neededMornings = Math.ceil(remainingPay / fullMorningUnit);
+      const neededNights = Math.ceil(remainingPay / fullNightUnit);
+      document.getElementById('statsGoalPlanText').textContent = remainingPay > 0
+        ? `لقفل الهدف: تقريباً ${neededMornings} صباحي كامل أو ${neededNights} شفت نايت`
+        : `تجاوزت الهدف بـ +${formatMoney(cur.totalPay - goalVal)}`;
+
+      // Projection based on elapsed days in cycle
+      const projBadge = document.getElementById('statsProjectionBadge');
+      if (cur.range && cur.totalPay > 0) {
+        const sD = new Date(cur.range.startDate + 'T00:00:00');
+        const eD = new Date(cur.range.endDate + 'T23:59:59');
+        const nowD = new Date();
+        const totalDaysInCycle = Math.max(1, Math.round((eD - sD) / 86400000));
+        const elapsedDays = Math.min(totalDaysInCycle, Math.max(1, Math.round((nowD - sD) / 86400000)));
+        const projected = nowD < eD ? Math.round((cur.totalPay / elapsedDays) * totalDaysInCycle) : cur.totalPay;
+        projBadge.textContent = nowD < eD ? `توقع نهاية الدورة: ~${formatMoney(projected)}` : `إجمالي الدورة المنتهية: ${formatMoney(cur.totalPay)}`;
+      } else {
+        projBadge.textContent = 'سجّل شفتات لظهور التوقع';
+      }
+
+      // 3. Smart Insights Engine (Actionable Arabic Commentary)
+      const insights = [];
+      if (cur.daysWorked === 0) {
+        insights.push({
+          tone: 'blue', icon: '📌', title: 'ابدأ تسجيل شفتات الدورة',
+          body: 'بمجرد تسجيل أول شفت في الدورة دي، هيظهرلك هنا تحليل ذكي لأعلى شفت عائد، ومؤشر الإرهاق، وخطة قفل هدفك الشهري.'
+        });
+      } else {
+        if (cur.near6hCount > 0 && cur.near6hMissedPay > 0) {
+          insights.push({
+            tone: 'amber', icon: '⚠️', title: 'فرصة زيادة مرتب (قريب من الـ 6 ساعات)',
+            body: `عندك ${cur.near6hCount} يوم صباحي وقفت فيهم بين 4 و 6 ساعات — لو كانوا كملوا 6 ساعات كان دخلك زاد ${formatMoney(Math.round(cur.near6hMissedPay))}!`
+          });
+        }
+
+        // Best ROI shift insight
+        const rois = [
+          { name: 'الصباحي الكامل (6 س = أجر 8 س)', rate: (config.morningFullHours * officialRate) / (config.morningThreshold || 6) },
+          { name: 'العيادة المسائية الكاملة', rate: config.eveningFullPay / 5 },
+          { name: 'الشفت الليلي', rate: officialRate }
+        ].sort((a, b) => b.rate - a.rate);
+        insights.push({
+          tone: 'emerald', icon: '💎', title: `أذكى عائد للساعة: ${rois[0].name}`,
+          body: `متوسط ساعتك الفعلي الشهر ده ${effRate.toFixed(1)} ج/س. أعلى عائد للساعة هو ${rois[0].name} (${rois[0].rate.toFixed(0)} ج/س فعلياً) يليه ${rois[1].name} (${rois[1].rate.toFixed(0)} ج/س).`
+        });
+
+        // Burnout / Recovery check (last 7 days)
+        const nowMs = Date.now();
+        const last7 = entries.filter(e => {
+          const t = new Date(e.date + 'T12:00:00').getTime();
+          return nowMs - t <= 7 * 86400000 && nowMs - t >= -86400000;
+        });
+        const recentNights = last7.filter(e => e.hasNight).length;
+        const recent24h = last7.filter(e => e.hasMorning && e.hasEvening && e.hasNight).length;
+        const recentHrs = last7.reduce((s, e) => s + (e.totalHours || 0), 0);
+        if (recent24h >= 2 || recentNights >= 3 || recentHrs >= 55) {
+          insights.push({
+            tone: 'rose', icon: '🩺', title: 'تنبيه توازن ومجهود عالي',
+            body: `في آخر 7 أيام اشتغلت ${recentHrs.toFixed(1)} ساعة (${recentNights} نايت / ${recent24h} يوم 24 ساعة). خد بالك من راحتك وحاول توازن الأيام الجاية.`
+          });
+        } else {
+          insights.push({
+            tone: 'blue', icon: '✅', title: 'توازن ممتاز في جدولك',
+            body: `إيقاع شغلك في آخر 7 أيام متوازن (${recentHrs.toFixed(1)} ساعة). ده بيساعدك تحافظ على تركيزك في الصيدلية من غير إرهاق.`
+          });
+        }
+
+        // Month-over-month comparison
+        if (prev.totalPay > 0) {
+          const diffPct = Math.round(((cur.totalPay - prev.totalPay) / prev.totalPay) * 100);
+          insights.push({
+            tone: diffPct >= 0 ? 'emerald' : 'amber',
+            icon: diffPct >= 0 ? '📈' : '📉',
+            title: diffPct >= 0 ? `أداء أعلى بـ +${diffPct}% عن الشهر السابق` : `أقل بـ ${Math.abs(diffPct)}% عن الشهر السابق`,
+            body: `دخلك الحالي ${formatMoney(cur.totalPay)} مقابل ${formatMoney(prev.totalPay)} في الشهر اللي فات (${cur.daysWorked} يوم مقابل ${prev.daysWorked} يوم).`
+          });
+        } else if (cur.range && remainingPay > 0) {
+          const endDt = new Date(cur.range.endDate + 'T23:59:59');
+          const daysLeft = Math.max(0, Math.ceil((endDt - new Date()) / 86400000));
+          if (daysLeft > 0) {
+            insights.push({
+              tone: 'indigo', icon: '🗓️', title: `باقيلك ${daysLeft} يوم على قفل دورة يوم 25`,
+              body: `عشان تقفل هدفك (${formatMoney(goalVal)}) محتاج ${formatMoney(remainingPay)} إضافية — يعني تقريباً ${neededMornings} صباحي كامل أو ${neededNights} شفت نايت.`
+            });
+          }
+        }
+      }
+
+      const toneMap = {
+        blue: 'bg-sky-50 border-sky-200 text-sky-900',
+        emerald: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+        amber: 'bg-amber-50 border-amber-200 text-amber-900',
+        rose: 'bg-rose-50 border-rose-200 text-rose-900',
+        indigo: 'bg-indigo-50 border-indigo-200 text-indigo-900'
+      };
+      document.getElementById('statsSmartInsights').innerHTML = insights.map(ins => `
+        <div class="p-3.5 rounded-2xl border ${toneMap[ins.tone] || toneMap.blue} space-y-1">
+          <div class="text-xs sm:text-sm font-extrabold flex items-center gap-1.5"><span>${ins.icon}</span><span>${ins.title}</span></div>
+          <p class="text-xs leading-relaxed opacity-90">${ins.body}</p>
+        </div>
+      `).join('');
+
+      // 4. SVG Donut Chart (Shift Revenue Share)
+      const donutWrap = document.getElementById('statsDonutWrap');
+      const donutLegend = document.getElementById('statsDonutLegend');
+      const shares = [
+        { label: 'الشفت الصباحي', pay: cur.mPay, color: '#0284c7', bg: 'bg-sky-500' },
+        { label: 'العيادات المسائية', pay: cur.ePay, color: '#f59e0b', bg: 'bg-amber-500' },
+        { label: 'الشفت الليلي', pay: cur.nPay, color: '#6366f1', bg: 'bg-indigo-500' }
+      ];
+      const totalForDonut = cur.mPay + cur.ePay + cur.nPay;
+      const circ = 2 * Math.PI * 38;
+      if (totalForDonut <= 0) {
+        donutWrap.innerHTML = `<svg viewBox="0 0 100 100" class="w-40 h-40"><circle cx="50" cy="50" r="38" fill="none" stroke="#e2e8f0" stroke-width="12" /><text x="50" y="54" text-anchor="middle" font-size="10" font-weight="800" fill="#94a3b8">لا بيانات</text></svg>`;
+      } else {
+        let offsetAcc = 0;
+        const segs = shares.map(s => {
+          const frac = s.pay / totalForDonut;
+          const dash = frac * circ;
+          const seg = `<circle cx="50" cy="50" r="38" fill="none" stroke="${s.color}" stroke-width="13" stroke-dasharray="${dash.toFixed(2)} ${(circ - dash).toFixed(2)}" stroke-dashoffset="${(-offsetAcc).toFixed(2)}" transform="rotate(-90 50 50)" />`;
+          offsetAcc += dash;
+          return seg;
+        }).join('');
+        donutWrap.innerHTML = `<svg viewBox="0 0 100 100" class="w-44 h-44">${segs}<text x="50" y="48" text-anchor="middle" font-size="8.5" font-weight="700" fill="#64748b">الصافي</text><text x="50" y="60" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f172a" class="donut-center-val">${cur.totalPay.toLocaleString('en-US')}</text></svg>`;
+      }
+      donutLegend.innerHTML = shares.map(s => {
+        const pct = totalForDonut > 0 ? Math.round((s.pay / totalForDonut) * 100) : 0;
+        return `<div class="flex items-center justify-between gap-4"><span class="flex items-center gap-2 text-slate-700"><span class="w-3 h-3 rounded-full ${s.bg} inline-block"></span>${s.label}</span><span class="tabular-nums text-slate-900">${formatMoney(s.pay)} <span class="text-slate-400">(${pct}%)</span></span></div>`;
+      }).join('');
+
+      // 5. 6-Month Comparison SVG Bar Chart
+      const months6 = [];
+      for (let i = -5; i <= 0; i++) {
+        const ym = shiftMonthStr(mVal, i);
+        const t = computeCycleTotalsForMonth(ym);
+        const [, mm] = ym.split('-').map(Number);
+        months6.push({ ym, label: monthNamesAr[(mm || 1) - 1].slice(0, 6), pay: t.totalPay, isCurrent: i === 0 });
+      }
+      const maxBar = Math.max(1000, ...months6.map(x => x.pay));
+      const momBadge = document.getElementById('statsMomBadge');
+      if (prev.totalPay > 0) {
+        const dp = Math.round(((cur.totalPay - prev.totalPay) / prev.totalPay) * 100);
+        momBadge.textContent = dp >= 0 ? `+${dp}% عن الشهر السابق` : `${dp}% عن الشهر السابق`;
+        momBadge.className = dp >= 0
+          ? 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700'
+          : 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700';
+      } else {
+        momBadge.textContent = 'آخر 6 شهور';
+        momBadge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
+      }
+      document.getElementById('stats6MonthChart').innerHTML = `
+        <div class="grid grid-cols-6 gap-2 items-end h-44 pt-6 px-1">
+          ${months6.map(m => {
+            const hPct = Math.max(4, Math.round((m.pay / maxBar) * 100));
+            const shortVal = m.pay >= 1000 ? `${(m.pay / 1000).toFixed(1)}k` : String(Math.round(m.pay));
+            return `
+              <div class="flex flex-col items-center justify-end h-full gap-1.5">
+                <span class="text-[10px] font-extrabold tabular-nums ${m.isCurrent ? 'text-blue-600' : 'text-slate-500'}">${m.pay > 0 ? shortVal : '0'}</span>
+                <div class="w-full max-w-[36px] rounded-t-xl transition-all duration-500 ${m.isCurrent ? 'bg-gradient-to-t from-blue-600 to-sky-400 shadow-sm' : 'bg-slate-200'}" style="height: ${hPct}%"></div>
+                <span class="text-[10px] font-bold ${m.isCurrent ? 'text-blue-700 font-extrabold' : 'text-slate-500'} whitespace-nowrap">${m.label}</span>
+              </div>`;
+          }).join('')}
+        </div>`;
+
+      // 6. Monthly Activity Heatmap Calendar
+      const hmGrid = document.getElementById('statsHeatmapGrid');
+      const dayHeaders = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+      const firstDayObj = new Date(cy, (cm || 1) - 1, 1);
+      const daysInMo = new Date(cy, cm || 1, 0).getDate();
+      const startOffset = firstDayObj.getDay();
+      let hmHtml = dayHeaders.map(d => `<div class="text-[11px] font-extrabold text-slate-400 pb-1">${d}</div>`).join('');
+      for (let pad = 0; pad < startOffset; pad++) hmHtml += '<div></div>';
+      for (let d = 1; d <= daysInMo; d++) {
+        const ds = `${cy}-${String(cm).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const info = cur.dayPayMap[ds];
+        let cls = 'bg-slate-100 text-slate-400';
+        let tip = `${ds}: راحة`;
+        if (info) {
+          tip = `${ds}: ${formatMoney(info.pay)} (${info.hrs.toFixed(1)} س)`;
+          if (info.is24h || info.hasNight) cls = 'bg-purple-600 text-white shadow-xs';
+          else if (info.shifts >= 2) cls = 'bg-amber-400 text-amber-950';
+          else cls = 'bg-sky-500 text-white';
+        }
+        hmHtml += `<div title="${tip}" class="h-8 rounded-xl flex items-center justify-center text-xs font-extrabold tabular-nums ${cls}">${d}</div>`;
+      }
+      hmGrid.innerHTML = hmHtml;
+
+      // 7. Weekday Performance Mini-Bars
+      const wdNames = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+      const wdAvgs = cur.weekdayStats.map((w, idx) => ({
+        name: wdNames[idx],
+        days: w.days,
+        avg: w.days > 0 ? Math.round(w.pay / w.days) : 0
+      }));
+      const maxWd = Math.max(500, ...wdAvgs.map(w => w.avg));
+      document.getElementById('statsWeekdayBars').innerHTML = wdAvgs.map(w => {
+        const pct = w.avg > 0 ? Math.max(8, Math.round((w.avg / maxWd) * 100)) : 0;
+        return `
+          <div class="flex items-center gap-3 text-xs">
+            <span class="w-14 font-bold text-slate-700 shrink-0">${w.name}</span>
+            <div class="flex-1 h-2.5 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full rounded-full bg-blue-500 transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+            <span class="w-24 text-left font-extrabold tabular-nums text-slate-700 shrink-0">${w.days > 0 ? `${formatMoney(w.avg)} (${w.days})` : '—'}</span>
+          </div>`;
+      }).join('');
+    }
+
 
     function exitEditMode() {
       editingEntryId = null;
@@ -2705,25 +3206,46 @@
         });
       }
 
-      // 2-Tab View Switcher: Main (Punch + Summary + Manual Entry) vs Exact Log Table
+      // 3-Tab View Switcher: Main (Punch + Summary) | Log Table | Smart Analytics
       function setMainViewTab(tab) {
+        const isMain = tab === 'main';
         const isLog = tab === 'log';
+        const isStats = tab === 'stats';
         const punchSec = document.getElementById('punchHeroSection');
         const kpiSec = document.getElementById('kpiSummarySection');
         const manualSec = document.getElementById('manualEntrySection');
         const actionsSec = document.getElementById('actionsBarSection');
         const tableSec = document.getElementById('shiftsTableSection');
-        if (punchSec) punchSec.classList.toggle('hidden', isLog);
-        if (kpiSec) kpiSec.classList.toggle('hidden', isLog);
-        if (manualSec) manualSec.classList.toggle('hidden', isLog);
+        const statsSec = document.getElementById('statsAnalyticsSection');
+        if (punchSec) punchSec.classList.toggle('hidden', !isMain);
+        if (kpiSec) kpiSec.classList.toggle('hidden', !isMain);
+        if (manualSec) manualSec.classList.toggle('hidden', !isMain);
         if (actionsSec) actionsSec.classList.toggle('hidden', !isLog);
         if (tableSec) tableSec.classList.toggle('hidden', !isLog);
+        if (statsSec) statsSec.classList.toggle('hidden', !isStats);
+        if (isStats && typeof renderStatsAnalytics === 'function') renderStatsAnalytics();
         document.querySelectorAll('[data-view-tab]').forEach((btn) => {
           const active = btn.getAttribute('data-view-tab') === tab;
           btn.classList.toggle('active-tab', active);
           btn.setAttribute('aria-selected', String(active));
         });
       }
+
+      const goalInputEl = document.getElementById('inputMonthlyGoal');
+      if (goalInputEl) {
+        goalInputEl.addEventListener('change', () => {
+          const val = Math.max(1000, Number(goalInputEl.value) || 15000);
+          config.monthlyGoal = val;
+          saveState();
+          renderStatsAnalytics();
+          if (typeof window._triggerAutoDriveSync === 'function') window._triggerAutoDriveSync();
+          showToast(`تم حفظ هدفك الشهري: ${formatMoney(val)}`);
+        });
+      }
+      const btnStatsPrev = document.getElementById('btnStatsPrevMonth');
+      const btnStatsNext = document.getElementById('btnStatsNextMonth');
+      if (btnStatsPrev) btnStatsPrev.addEventListener('click', () => document.getElementById('btnPrevCycle').click());
+      if (btnStatsNext) btnStatsNext.addEventListener('click', () => document.getElementById('btnNextCycle').click());
       window._setMainViewTab = setMainViewTab;
       document.querySelectorAll('[data-view-tab]').forEach((btn) => {
         btn.addEventListener('click', () => setMainViewTab(btn.getAttribute('data-view-tab')));
