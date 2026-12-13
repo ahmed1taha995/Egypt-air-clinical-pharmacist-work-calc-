@@ -783,6 +783,38 @@
         </div>
       </div>
 
+
+      <!-- 2.5 Optimal Shift-Mix Roster Planner -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <span>🧮</span>
+              <span>مُخطِّط الروستر الأمثل (أفضل تركيبة شفتات لهدفك)</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">حدد هدفك المالي وأقصى عدد نايت وعيادات تقدر عليها، والخوارزمية تقترحلك أفضل 3 خطط قبل استلام الجدول</p>
+          </div>
+          <span id="optDegreePill" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 self-start sm:self-center">عادي (90 ج/س)</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="optTargetPay" class="block text-xs font-bold text-slate-600 mb-1">الهدف المالي (ج.م)</label>
+            <input id="optTargetPay" type="number" min="1000" step="500" value="15000" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-extrabold bg-white" />
+          </div>
+          <div>
+            <label for="optMaxNights" class="block text-xs font-bold text-slate-600 mb-1">أقصى عدد نايت في الشهر</label>
+            <input id="optMaxNights" type="number" min="0" max="15" value="4" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-extrabold bg-white" />
+          </div>
+          <div>
+            <label for="optMaxEvenings" class="block text-xs font-bold text-slate-600 mb-1">أقصى عدد عيادات مسائية</label>
+            <input id="optMaxEvenings" type="number" min="0" max="20" value="8" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-extrabold bg-white" />
+          </div>
+        </div>
+
+        <div id="optPlansGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-3"></div>
+      </div>
+
       <!-- 3. Golden Metrics Row -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div class="kpi-card bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
@@ -902,12 +934,12 @@
 
   <!-- Settings & Rules Modal -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl overflow-hidden">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
       <div class="px-5 py-4 bg-[#0B2545] text-white flex items-center justify-between">
         <h3 class="font-extrabold text-base">إعدادات الأسعار وقواعد الحساب</h3>
         <button id="btnCloseSettings" type="button" class="text-sky-200 hover:text-white text-xl font-bold cursor-pointer">&times;</button>
       </div>
-      <div class="p-5 space-y-4 text-sm">
+      <div class="p-5 space-y-4 text-sm overflow-y-auto">
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="cfgNormalRate" class="block text-xs font-bold text-slate-700 mb-1">ساعة الصيدلي العادي (ج.م)</label>
@@ -941,6 +973,43 @@
         <p class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200">
           جميع الأسعار صافية وخالصة الضرائب: العادي 90 ج/س (الصباحي ≥ 6 س = 720 ج)، الماجستير 115 ج/س (الصباحي ≥ 6 س = 920 ج)، العيادات المسائية 270 / 540 ج، الليلي بالساعة.
         </p>
+
+        <!-- Effective-Date Rate History -->
+        <div class="pt-3 border-t border-slate-200 space-y-3">
+          <div>
+            <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">📅 سجل تواريخ سريان الأسعار (لحماية أرشيف الشهور القديمة)</h4>
+            <p class="text-[11px] text-slate-500 mt-0.5">لو اللائحة اتغيرت من تاريخ معين، أضف الأسعار الجديدة بتاريخ سريانها عشان الشهور القديمة تفضل محسوبة بالأسعار القديمة.</p>
+          </div>
+          <div id="rateHistoryList" class="space-y-1.5 text-xs"></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="text-xs font-extrabold text-slate-700">+ إضافة تعديل أسعار بتاريخ سريان جديد</div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <div class="col-span-2 sm:col-span-1">
+                <label for="newRateDate" class="block text-[11px] font-bold text-slate-600 mb-0.5">تاريخ السريان</label>
+                <input id="newRateDate" type="date" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white" />
+              </div>
+              <div>
+                <label for="newRateNormal" class="block text-[11px] font-bold text-slate-600 mb-0.5">عادي (ج/س)</label>
+                <input id="newRateNormal" type="number" min="1" placeholder="110" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white" />
+              </div>
+              <div>
+                <label for="newRateMasters" class="block text-[11px] font-bold text-slate-600 mb-0.5">ماجستير (ج/س)</label>
+                <input id="newRateMasters" type="number" min="1" placeholder="135" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white" />
+              </div>
+              <div>
+                <label for="newRateEvShort" class="block text-[11px] font-bold text-slate-600 mb-0.5">نص عيادة</label>
+                <input id="newRateEvShort" type="number" min="1" placeholder="270" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white" />
+              </div>
+              <div>
+                <label for="newRateEvFull" class="block text-[11px] font-bold text-slate-600 mb-0.5">عيادة كاملة</label>
+                <input id="newRateEvFull" type="number" min="1" placeholder="540" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white" />
+              </div>
+              <div class="flex items-end">
+                <button id="btnAddRateVersion" type="button" class="w-full py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">إضافة</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
         <button id="btnResetSettings" type="button" class="text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">استعادة الافتراضي</button>
@@ -1065,6 +1134,7 @@
       nightCheckinTime: '00:00',
       darkMode: false,
       monthlyGoal: 15000,
+      rateHistory: [],
       normalRate: 90,
       mastersRate: 115,
       morningThreshold: 6,
@@ -1135,8 +1205,30 @@
       return Math.max(0, (e - s) / 60);
     }
 
-    function getRateForDegree(deg) {
-      return deg === 'masters' ? config.mastersRate : config.normalRate;
+    function getRatesForDate(dateStr) {
+      const base = {
+        normalRate: config.normalRate,
+        mastersRate: config.mastersRate,
+        eveningShortPay: config.eveningShortPay,
+        eveningFullPay: config.eveningFullPay
+      };
+      if (!dateStr || !Array.isArray(config.rateHistory) || config.rateHistory.length === 0) return base;
+      const sorted = [...config.rateHistory].sort((a, b) => (a.effectiveFrom || '').localeCompare(b.effectiveFrom || ''));
+      let matched = null;
+      for (const item of sorted) {
+        if (item.effectiveFrom && item.effectiveFrom <= dateStr) matched = item;
+      }
+      return matched ? {
+        normalRate: Number(matched.normalRate) || base.normalRate,
+        mastersRate: Number(matched.mastersRate) || base.mastersRate,
+        eveningShortPay: Number(matched.eveningShortPay) || base.eveningShortPay,
+        eveningFullPay: Number(matched.eveningFullPay) || base.eveningFullPay
+      } : base;
+    }
+
+    function getRateForDegree(deg, dateStr) {
+      const r = getRatesForDate(dateStr);
+      return deg === 'masters' ? r.mastersRate : r.normalRate;
     }
 
     function formatMoney(val) {
@@ -1154,9 +1246,11 @@
 
     // Auto-split any [startMs, endMs] span across Morning, Evening Clinic, and Night
     function calculateAutoSplit(startMs, endMs, deg) {
-      const rate = getRateForDegree(deg);
       const start = new Date(startMs);
       const baseDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      const startDateStr = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+      const dateRates = getRatesForDate(startDateStr);
+      const rate = deg === 'masters' ? dateRates.mastersRate : dateRates.normalRate;
 
       function overlapSpan(wStart, wEnd) {
         const s = Math.max(startMs, wStart);
@@ -1239,10 +1333,10 @@
       let eveningLabel = '';
       if (hasEvening) {
         if (eveningHours >= 4.25 || (shiftWindows.isMakeup && shiftWindows.reachedNight && eveningHours >= 3.0)) {
-          eveningPay = config.eveningFullPay;
+          eveningPay = dateRates.eveningFullPay;
           eveningLabel = shiftWindows.isMakeup ? `${fmtClock(shiftWindows.mEnd)}–${fmtClock(shiftWindows.eEnd)}` : '3:00–8:00 م';
         } else if (eveningHours >= 2.25 && eveningHours <= 3.0) {
-          eveningPay = config.eveningShortPay;
+          eveningPay = dateRates.eveningShortPay;
           eveningLabel = shiftWindows.isMakeup ? `${fmtClock(shiftWindows.mEnd)}–${fmtClock(shiftWindows.eHalf)}` : '3:00–5:30 م';
         } else {
           eveningPay = Math.round(eveningHours * rate * 100) / 100;
@@ -1690,7 +1784,8 @@
       const existingIdx = entries.findIndex(e => e.date === newItem.date);
       if (existingIdx !== -1) {
         const ex = entries[existingIdx];
-        const rate = getRateForDegree(newItem.degree || ex.degree);
+        const dateRates = getRatesForDate(newItem.date || ex.date);
+        const rate = (newItem.degree || ex.degree) === 'masters' ? dateRates.mastersRate : dateRates.normalRate;
 
         const hasMorning = Boolean(ex.hasMorning || newItem.hasMorning);
         const morningHours = (ex.morningHours || 0) + (newItem.morningHours || 0);
@@ -1812,7 +1907,9 @@
 
     function computeCurrentForm() {
       const deg = document.getElementById('entryDegree').value;
-      const rate = getRateForDegree(deg);
+      const formDateStr = document.getElementById('entryDate').value || '';
+      const dateRates = getRatesForDate(formDateStr);
+      const rate = deg === 'masters' ? dateRates.mastersRate : dateRates.normalRate;
 
       const hasMorning = document.getElementById('chkMorning').checked;
       let morningHours = 0, morningPay = 0, morningRange = '', isMakeup = false;
@@ -1833,12 +1930,12 @@
         const preset = document.querySelector('input[name="eveningPreset"]:checked').value;
         if (preset === 'short') {
           eveningHours = 2.5;
-          eveningPay = config.eveningShortPay;
+          eveningPay = dateRates.eveningShortPay;
           eveningLabel = '3:00–5:30 م';
           eveningRange = '15:00 – 17:30';
         } else if (preset === 'full') {
           eveningHours = 5.0;
-          eveningPay = config.eveningFullPay;
+          eveningPay = dateRates.eveningFullPay;
           eveningLabel = '3:00–8:00 م';
           eveningRange = '15:00 – 20:00';
         } else {
@@ -2491,6 +2588,7 @@
         avg: w.days > 0 ? Math.round(w.pay / w.days) : 0
       }));
       const maxWd = Math.max(500, ...wdAvgs.map(w => w.avg));
+      renderOptimalRosterPlans();
       document.getElementById('statsWeekdayBars').innerHTML = wdAvgs.map(w => {
         const pct = w.avg > 0 ? Math.max(8, Math.round((w.avg / maxWd) * 100)) : 0;
         return `
@@ -2504,6 +2602,141 @@
       }).join('');
     }
 
+
+
+    function renderOptimalRosterPlans() {
+      const targetInput = document.getElementById('optTargetPay');
+      const maxNInput = document.getElementById('optMaxNights');
+      const maxEInput = document.getElementById('optMaxEvenings');
+      const grid = document.getElementById('optPlansGrid');
+      const degPill = document.getElementById('optDegreePill');
+      if (!grid || !targetInput) return;
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const rates = getRatesForDate(todayStr);
+      const hourly = config.degree === 'masters' ? rates.mastersRate : rates.normalRate;
+      const mPay = config.morningFullHours * hourly; // 720 or 920
+      const mHrs = config.morningThreshold || 6;     // 6h for full pay
+      const ePay = rates.eveningFullPay;             // 540
+      const eHrs = 5;
+      const nPay = 12 * hourly;                      // 1080 or 1380
+      const nHrs = 12;
+
+      if (degPill) {
+        degPill.textContent = config.degree === 'masters'
+          ? `ماجستير (${hourly} ج/س • صباحي ${mPay} ج)`
+          : `عادي (${hourly} ج/س • صباحي ${mPay} ج)`;
+      }
+
+      const target = Math.max(1000, Number(targetInput.value) || Number(config.monthlyGoal) || 15000);
+      const maxN = Math.max(0, Math.min(15, Number(maxNInput.value)));
+      const maxE = Math.max(0, Math.min(20, Number(maxEInput.value)));
+
+      const candidates = [];
+      for (let m = 0; m <= 24; m++) {
+        for (let e = 0; e <= maxE; e++) {
+          for (let n = 0; n <= maxN; n++) {
+            const totalPay = m * mPay + e * ePay + n * nPay;
+            if (totalPay >= target && totalPay <= target + Math.max(mPay, nPay)) {
+              const totalHrs = m * mHrs + e * eHrs + n * nHrs;
+              // Minimum physical visits needed (can pair M+E or M+E+N on same day)
+              const minVisits = Math.max(m, e, n);
+              const effRate = totalHrs > 0 ? totalPay / totalHrs : 0;
+              candidates.push({ m, e, n, totalPay, totalHrs, minVisits, effRate, surplus: totalPay - target });
+            }
+          }
+        }
+      }
+
+      if (candidates.length === 0) {
+        grid.innerHTML = `<div class="col-span-full p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900">الهدف (${formatMoney(target)}) أعلى من الحد الأقصى للشفتات المحددة. زوّد عدد النايت أو العيادات أو خفّض الهدف قليلاً.</div>`;
+        return;
+      }
+
+      // Plan 1: Highest Efficiency / Least Total Hours (prioritizes Morning 6h & Clinics, minimum Nights)
+      const bestEff = [...candidates].sort((a, b) => (a.totalHrs - b.totalHrs) || (a.n - b.n) || (a.surplus - b.surplus))[0];
+
+      // Plan 2: Balanced Mix (moderate nights ~ half maxN, good balance of M + E + N)
+      const idealN = Math.min(maxN, Math.max(1, Math.round(maxN / 2)));
+      const idealE = Math.min(maxE, Math.max(2, Math.round(maxE / 2)));
+      const bestBal = [...candidates].sort((a, b) => {
+        const scoreA = Math.abs(a.n - idealN) * 4 + Math.abs(a.e - idealE) * 1.5 + a.totalHrs * 0.08 + a.surplus / 1000;
+        const scoreB = Math.abs(b.n - idealN) * 4 + Math.abs(b.e - idealE) * 1.5 + b.totalHrs * 0.08 + b.surplus / 1000;
+        return scoreA - scoreB;
+      })[0];
+
+      // Plan 3: Fewest Hospital Visits / Most Full Days Off (packs shifts efficiently up to maxN)
+      const bestDaysOff = [...candidates].sort((a, b) => (a.minVisits - b.minVisits) || (a.totalHrs - b.totalHrs) || (a.surplus - b.surplus))[0];
+
+      const plans = [
+        { title: 'أقل ساعات وأعلى عائد للساعة', badge: 'أقل مجهود', tone: 'emerald', data: bestEff },
+        { title: 'خطة متوازنة للروستر', badge: 'الأكثر واقعية', tone: 'blue', data: bestBal },
+        { title: 'أكبر عدد أيام إجازة كاملة', badge: 'أقل أيام نزول', tone: 'purple', data: bestDaysOff }
+      ];
+
+      const toneCls = {
+        emerald: 'border-emerald-200 bg-emerald-50/50',
+        blue: 'border-blue-200 bg-blue-50/50',
+        purple: 'border-purple-200 bg-purple-50/50'
+      };
+      const badgeCls = {
+        emerald: 'bg-emerald-100 text-emerald-800',
+        blue: 'bg-blue-100 text-blue-800',
+        purple: 'bg-purple-100 text-purple-800'
+      };
+
+      grid.innerHTML = plans.map(p => {
+        const d = p.data;
+        const daysOff = Math.max(0, 30 - d.minVisits);
+        return `
+          <div class="p-4 rounded-2xl border ${toneCls[p.tone]} space-y-2.5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-xs font-extrabold text-slate-900">${p.title}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeCls[p.tone]} shrink-0">${p.badge}</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5 my-2">
+                <span class="px-2.5 py-1 rounded-xl bg-white border border-sky-200 text-sky-800 text-xs font-extrabold">☀️ ${d.m} صباحي</span>
+                <span class="px-2.5 py-1 rounded-xl bg-white border border-amber-200 text-amber-800 text-xs font-extrabold">🏥 ${d.e} عيادة</span>
+                <span class="px-2.5 py-1 rounded-xl bg-white border border-indigo-200 text-indigo-800 text-xs font-extrabold">🌙 ${d.n} نايت</span>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-200/70 space-y-1 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-slate-600 font-bold">إجمالي الدخل:</span>
+                <span class="font-extrabold text-emerald-700 tabular-nums">${formatMoney(d.totalPay)}</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-600 font-bold">الساعات / العائد:</span>
+                <span class="font-bold text-slate-800 tabular-nums">${d.totalHrs} س (${d.effRate.toFixed(0)} ج/س)</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-600 font-bold">أيام النزول (تقريبياً):</span>
+                <span class="font-bold text-slate-800 tabular-nums">${d.minVisits} يوم • راحة ~${daysOff} يوم</span>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderRateHistoryUI() {
+      const listEl = document.getElementById('rateHistoryList');
+      if (!listEl) return;
+      const hist = Array.isArray(config.rateHistory) ? [...config.rateHistory].sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom)) : [];
+      if (hist.length === 0) {
+        listEl.innerHTML = `<div class="p-2.5 rounded-xl bg-slate-50 text-slate-500 text-[11px] font-bold">لا توجد تعديلات مجدولة بعد — كل الشهور تُحسب بالأسعار الأساسية بالأعلى.</div>`;
+        return;
+      }
+      listEl.innerHTML = hist.map(v => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-blue-50/60 border border-blue-200">
+          <div>
+            <span class="font-extrabold text-blue-900" dir="ltr">من ${escapeHtml(v.effectiveFrom)}</span>
+            <div class="text-[11px] text-slate-600 mt-0.5">عادي: ${v.normalRate} ج | ماجستير: ${v.mastersRate} ج | عيادات: ${v.eveningShortPay} / ${v.eveningFullPay} ج</div>
+          </div>
+          <button type="button" data-del-rate-id="${v.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer shrink-0">حذف</button>
+        </div>
+      `).join('');
+    }
 
     function exitEditMode() {
       editingEntryId = null;
@@ -3246,6 +3479,50 @@
       const btnStatsNext = document.getElementById('btnStatsNextMonth');
       if (btnStatsPrev) btnStatsPrev.addEventListener('click', () => document.getElementById('btnPrevCycle').click());
       if (btnStatsNext) btnStatsNext.addEventListener('click', () => document.getElementById('btnNextCycle').click());
+
+      // Optimal Roster Planner live inputs
+      ['optTargetPay', 'optMaxNights', 'optMaxEvenings'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', renderOptimalRosterPlans);
+      });
+
+      // Effective-Date Rate History add / delete
+      const btnAddRateVer = document.getElementById('btnAddRateVersion');
+      if (btnAddRateVer) {
+        btnAddRateVer.addEventListener('click', () => {
+          const dt = document.getElementById('newRateDate').value;
+          const nr = Number(document.getElementById('newRateNormal').value);
+          const mr = Number(document.getElementById('newRateMasters').value);
+          const es = Number(document.getElementById('newRateEvShort').value) || config.eveningShortPay;
+          const ef = Number(document.getElementById('newRateEvFull').value) || config.eveningFullPay;
+          if (!dt || !nr || !mr) {
+            showToast('أدخل تاريخ السريان وسعر العادي والماجستير');
+            return;
+          }
+          if (!Array.isArray(config.rateHistory)) config.rateHistory = [];
+          config.rateHistory = config.rateHistory.filter(v => v.effectiveFrom !== dt);
+          config.rateHistory.push({ id: Date.now().toString(36), effectiveFrom: dt, normalRate: nr, mastersRate: mr, eveningShortPay: es, eveningFullPay: ef });
+          saveState();
+          renderRateHistoryUI();
+          updateFormPreview();
+          if (typeof window._triggerAutoDriveSync === 'function') window._triggerAutoDriveSync();
+          showToast(`تمت إضافة أسعار جديدة تبدأ من ${dt} ✓`);
+        });
+      }
+      const rateHistEl = document.getElementById('rateHistoryList');
+      if (rateHistEl) {
+        rateHistEl.addEventListener('click', (e) => {
+          const delBtn = e.target.closest('[data-del-rate-id]');
+          if (!delBtn) return;
+          const rid = delBtn.getAttribute('data-del-rate-id');
+          config.rateHistory = (config.rateHistory || []).filter(v => v.id !== rid);
+          saveState();
+          renderRateHistoryUI();
+          updateFormPreview();
+          if (typeof window._triggerAutoDriveSync === 'function') window._triggerAutoDriveSync();
+          showToast('تم حذف تعديل الأسعار');
+        });
+      }
       window._setMainViewTab = setMainViewTab;
       document.querySelectorAll('[data-view-tab]').forEach((btn) => {
         btn.addEventListener('click', () => setMainViewTab(btn.getAttribute('data-view-tab')));
@@ -3302,6 +3579,7 @@
         document.getElementById('cfgEveningShort').value = config.eveningShortPay;
         document.getElementById('cfgEveningFull').value = config.eveningFullPay;
         document.getElementById('cfgNightCheckinTime').value = config.nightCheckinTime || '00:00';
+        renderRateHistoryUI();
         document.getElementById('settingsModal').classList.remove('hidden');
       });
       document.getElementById('btnCloseSettings').addEventListener('click', () => {
