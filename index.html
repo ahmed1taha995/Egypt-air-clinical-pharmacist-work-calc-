@@ -839,6 +839,56 @@
         </div>
       </div>
 
+
+      <!-- 3.5 Weekly, Monthly & Annual Hours Summary -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+            <span>⏱️</span>
+            <span>إجمالي ساعات العمل (أسبوعي / شهري / سنوي)</span>
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">متابعة دقيقة لمجهودك الفعلي بالساعات في مستشفى مصر للطيران</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-4 rounded-2xl border border-sky-200 bg-sky-50/50">
+            <div class="text-xs font-bold text-sky-800">ساعات آخر 7 أيام (أسبوعي)</div>
+            <div id="statWeeklyHours" class="text-2xl font-extrabold text-slate-900 tabular-nums mt-1">0.0 س</div>
+            <p id="statWeeklySub" class="text-[11px] text-slate-500 mt-0.5">0 يوم عمل في آخر 7 أيام</p>
+          </div>
+          <div class="p-4 rounded-2xl border border-indigo-200 bg-indigo-50/50">
+            <div class="text-xs font-bold text-indigo-800">ساعات الشهر الحالي</div>
+            <div id="statMonthlyHospitalHours" class="text-2xl font-extrabold text-slate-900 tabular-nums mt-1">0.0 س</div>
+            <p id="statMonthlyHospitalSub" class="text-[11px] text-slate-500 mt-0.5">صباحي 0 • عيادات 0 • نايت 0</p>
+          </div>
+          <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/50">
+            <div id="statAnnualHoursCardLabel" class="text-xs font-bold text-emerald-800">إجمالي ساعات العام</div>
+            <div id="statAnnualHoursCardVal" class="text-2xl font-extrabold text-emerald-700 tabular-nums mt-1">0.0 س</div>
+            <p id="statAnnualHoursCardSub" class="text-[11px] text-slate-600 font-bold mt-0.5">متوسط 0.0 س / شهر</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3.6 Full-Year (12-Month) Monthly Hours Comparison Graph -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <span>📈</span>
+              <span id="statsAnnualHoursTitle">مقارنة الساعات الشهرية على مدار العام</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">جراف مقارنة لعدد ساعات عملك شهرياً من يناير حتى ديسمبر</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-extrabold">
+            <span id="statAnnualTotalHoursBadge" class="px-2.5 py-1 rounded-xl bg-blue-50 text-blue-800 border border-blue-200">إجمالي السنة: 0 س</span>
+            <span id="statAnnualAvgHoursBadge" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700">متوسط شهري: 0 س</span>
+            <span id="statAnnualPeakMonthBadge" class="px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">الأعلى: —</span>
+          </div>
+        </div>
+
+        <div id="stats12MonthHoursChart" class="w-full overflow-x-auto pb-1"></div>
+      </div>
+
       <!-- 4. Charts Grid: Donut Share + 6-Month Comparison Bar Chart -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
@@ -2589,6 +2639,7 @@
       }));
       const maxWd = Math.max(500, ...wdAvgs.map(w => w.avg));
       renderOptimalRosterPlans();
+      renderHoursAndAnnualChart(mVal, cur);
       document.getElementById('statsWeekdayBars').innerHTML = wdAvgs.map(w => {
         const pct = w.avg > 0 ? Math.max(8, Math.round((w.avg / maxWd) * 100)) : 0;
         return `
@@ -2736,6 +2787,88 @@
           <button type="button" data-del-rate-id="${v.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer shrink-0">حذف</button>
         </div>
       `).join('');
+    }
+
+
+    function renderHoursAndAnnualChart(mVal, cur) {
+      const monthShortAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+      const [cy, cm] = mVal.split('-').map(Number);
+      const yearNum = cy || new Date().getFullYear();
+
+      // 1. Weekly Hours (last 7 days in EgyptAir Hospital)
+      const nowMs = Date.now();
+      const last7Entries = entries.filter(e => {
+        const t = new Date(e.date + 'T12:00:00').getTime();
+        return nowMs - t <= 7 * 86400000 && nowMs - t >= -86400000;
+      });
+      const weeklyHrs = last7Entries.reduce((s, e) => s + (e.totalHours || 0), 0);
+      const weeklyEl = document.getElementById('statWeeklyHours');
+      const weeklySub = document.getElementById('statWeeklySub');
+      if (weeklyEl) weeklyEl.textContent = `${weeklyHrs.toFixed(1)} س`;
+      if (weeklySub) weeklySub.textContent = `${last7Entries.length} يوم عمل في آخر 7 أيام`;
+
+      // 2. Monthly Hospital Hours
+      const hospHrsEl = document.getElementById('statMonthlyHospitalHours');
+      const hospSubEl = document.getElementById('statMonthlyHospitalSub');
+      if (hospHrsEl) hospHrsEl.textContent = `${cur.totalHrs.toFixed(1)} س`;
+      if (hospSubEl) hospSubEl.textContent = `صباحي ${cur.mHrs.toFixed(1)} • عيادات ${cur.eHrs.toFixed(1)} • نايت ${cur.nHrs.toFixed(1)}`;
+
+      // 3. Full 12-Month Annual Hours Comparison Graph (Jan -> Dec of selected year)
+      const titleEl = document.getElementById('statsAnnualHoursTitle');
+      if (titleEl) titleEl.textContent = `مقارنة الساعات الشهرية على مدار عام ${yearNum}`;
+
+      const yearData = [];
+      let totalYearHospHrs = 0;
+      let activeMonths = 0;
+      let peakMonth = null;
+
+      for (let mo = 1; mo <= 12; mo++) {
+        const ym = `${yearNum}-${String(mo).padStart(2, '0')}`;
+        const stats = computeCycleTotalsForMonth(ym);
+        const hHrs = Math.round(stats.totalHrs * 10) / 10;
+        totalYearHospHrs += hHrs;
+        if (hHrs > 0) activeMonths += 1;
+        if (!peakMonth || hHrs > peakMonth.hHrs) peakMonth = { name: monthShortAr[mo - 1], hHrs };
+        yearData.push({
+          mo,
+          label: monthShortAr[mo - 1],
+          hHrs,
+          isSelected: mo === cm
+        });
+      }
+
+      const avgMoHrs = activeMonths > 0 ? totalYearHospHrs / activeMonths : 0;
+      const annLbl = document.getElementById('statAnnualHoursCardLabel');
+      const annVal = document.getElementById('statAnnualHoursCardVal');
+      const annSub = document.getElementById('statAnnualHoursCardSub');
+      if (annLbl) annLbl.textContent = `إجمالي ساعات عام ${yearNum}`;
+      if (annVal) annVal.textContent = `${totalYearHospHrs.toFixed(1)} س`;
+      if (annSub) annSub.textContent = `متوسط ${avgMoHrs.toFixed(1)} س / شهر (${activeMonths} شهر نشط)`;
+
+      const totBadge = document.getElementById('statAnnualTotalHoursBadge');
+      const avgBadge = document.getElementById('statAnnualAvgHoursBadge');
+      const peakBadge = document.getElementById('statAnnualPeakMonthBadge');
+      if (totBadge) totBadge.textContent = `إجمالي ${yearNum}: ${totalYearHospHrs.toFixed(1)} س`;
+      if (avgBadge) avgBadge.textContent = `متوسط شهري: ${avgMoHrs.toFixed(1)} س`;
+      if (peakBadge) peakBadge.textContent = (peakMonth && peakMonth.hHrs > 0) ? `الأعلى: ${peakMonth.name} (${peakMonth.hHrs} س)` : 'الأعلى: —';
+
+      const maxYrHrs = Math.max(20, ...yearData.map(x => x.hHrs));
+      const chartEl = document.getElementById('stats12MonthHoursChart');
+      if (chartEl) {
+        chartEl.innerHTML = `
+          <div class="min-w-[540px] grid grid-cols-12 gap-1.5 items-end h-52 pt-7 px-1">
+            ${yearData.map(d => {
+              const barPct = d.hHrs > 0 ? Math.max(6, Math.round((d.hHrs / maxYrHrs) * 100)) : 2;
+              const tip = `${d.label} ${yearNum}: ${d.hHrs} ساعة`;
+              return `
+                <div title="${tip}" class="flex flex-col items-center justify-end h-full gap-1.5">
+                  <span class="text-[10px] font-extrabold tabular-nums ${d.isSelected ? 'text-blue-600' : 'text-slate-500'}">${d.hHrs > 0 ? d.hHrs.toFixed(0) : '0'}</span>
+                  <div class="w-full max-w-[30px] rounded-t-xl transition-all duration-500 ${d.hHrs === 0 ? 'bg-slate-200' : (d.isSelected ? 'bg-gradient-to-t from-blue-600 to-sky-400 ring-2 ring-blue-500 ring-offset-1' : 'bg-blue-500/80')}" style="height: ${barPct}%"></div>
+                  <span class="text-[10px] font-bold ${d.isSelected ? 'text-blue-700 font-extrabold' : 'text-slate-500'} whitespace-nowrap">${d.label}</span>
+                </div>`;
+            }).join('')}
+          </div>`;
+      }
     }
 
     function exitEditMode() {
@@ -3485,6 +3618,7 @@
         const el = document.getElementById(id);
         if (el) el.addEventListener('input', renderOptimalRosterPlans);
       });
+
 
       // Effective-Date Rate History add / delete
       const btnAddRateVer = document.getElementById('btnAddRateVersion');
