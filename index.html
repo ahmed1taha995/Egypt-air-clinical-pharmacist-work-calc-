@@ -927,10 +927,10 @@
             </label>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
+        <div id="jobSalaryPayGrid" class="grid grid-cols-2 gap-3">
+          <div id="jobSalaryWrapper">
             <label id="jobSalaryLabel" for="jobSalary" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">الراتب الشهري الثابت (ج.م)</label>
-            <input id="jobSalary" type="number" required min="100" step="any" placeholder="15000" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold num" />
+            <input id="jobSalary" type="number" required min="1" step="any" placeholder="15000" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold num" />
           </div>
           <div>
             <label for="jobPayDay" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">يوم صرف الراتب شهرياً</label>
@@ -956,10 +956,13 @@
           <input id="jobReminderEnabled" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
           <span class="text-xs font-bold text-amber-900 dark:text-amber-300">تفعيل تنبيه شهري تلقائي لإضافة الراتب في موعده</span>
         </label>
-        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 cursor-pointer">
+        <label id="jobLogImmediatelyWrapper" class="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 cursor-pointer">
           <input id="jobLogImmediately" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
           <span class="text-xs font-bold text-emerald-900 dark:text-emerald-300">إضافة الراتب فوراً لدخل هذا الشهر بالتاريخ المحدد</span>
         </label>
+        <div id="jobVariableNote" class="hidden p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900 text-xs font-bold text-indigo-800 dark:text-indigo-300">
+          في الراتب المتغير لا يتم إدخال مبلغ الآن؛ سيذكّرك التطبيق يوم الصرف لإدخال القيمة الفعلية التي استلمتها.
+        </div>
         <div class="pt-2 flex gap-2">
           <button type="submit" class="flex-1 bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 text-white text-sm font-bold py-2.5 rounded-xl transition cursor-pointer">حفظ العمل والراتب</button>
           <button type="button" id="cancelJobModalBtn" class="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold rounded-xl transition cursor-pointer">إلغاء</button>
@@ -1136,7 +1139,7 @@
             title: 'عمل إضافي / استشارات',
             jobType: 'عمل حر / استشارات',
             salaryMode: 'variable',
-            salary: 6000,
+            salary: 0,
             payDay: Math.max(1, Math.min(28, TODAY_DAY)),
             reminderEnabled: true,
             lastPaidMonth: '',
@@ -1330,8 +1333,15 @@
         const job = state.jobs.find(j => j.id === jobId);
         if (!job) return;
         const payDate = customDate || TODAY_ISO;
-        const amount = (customAmount !== undefined && Number(customAmount) > 0) ? Number(customAmount) : (Number(job.salary) || 0);
-        if (job.salaryMode === 'variable' && amount > 0) {
+        const parsedCustom = customAmount !== undefined && customAmount !== '' ? Number(customAmount) : NaN;
+        const amount = job.salaryMode === 'variable'
+          ? (Number.isFinite(parsedCustom) && parsedCustom > 0 ? parsedCustom : 0)
+          : (Number.isFinite(parsedCustom) && parsedCustom > 0 ? parsedCustom : (Number(job.salary) || 0));
+        if (amount <= 0) {
+          showToast('يرجى إدخال قيمة الراتب المتغير المستلم أولاً');
+          return false;
+        }
+        if (job.salaryMode === 'variable') {
           job.salary = amount;
         }
         const modeLabel = job.salaryMode === 'variable' ? 'راتب متغير' : 'راتب ثابت';
@@ -1384,12 +1394,12 @@
                   تنبيه الراتب الشهري: حان موعد إضافة راتب "${escapeHtml(job.title)}"!
                 </div>
                 <div class="text-xs text-amber-800 dark:text-amber-300/90 mt-0.5">
-                  <span class="font-extrabold">${job.salaryMode === 'variable' ? 'راتب متغير' : 'راتب ثابت'}</span> • المبلغ ${job.salaryMode === 'variable' ? 'التقديري' : ''}: <strong class="num">${fmt(job.salary)}</strong> • يوم <strong class="num">${job.payDay}</strong> شهرياً • تاريخ الإضافة: <strong class="num">${TODAY_ISO}</strong>
+                  <span class="font-extrabold">${job.salaryMode === 'variable' ? 'راتب متغير (يُحدد عند الصرف)' : 'راتب ثابت: ' + fmt(job.salary)}</span> • يوم <strong class="num">${job.payDay}</strong> شهرياً • تاريخ الإضافة: <strong class="num">${TODAY_ISO}</strong>
                 </div>
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              ${job.salaryMode === 'variable' ? `<input type="number" min="1" step="any" value="${job.salary}" data-banner-amount-input="${job.id}" class="w-28 bg-white border border-amber-300 rounded-xl px-2.5 py-2 text-xs font-extrabold num" title="أدخل قيمة الراتب المتغير هذا الشهر" />` : ''}
+              ${job.salaryMode === 'variable' ? `<input type="number" min="1" step="any" placeholder="أدخل المبلغ (ج.م)" value="${job.salary > 0 ? job.salary : ''}" data-banner-amount-input="${job.id}" class="w-36 bg-white border border-amber-300 rounded-xl px-2.5 py-2 text-xs font-extrabold num" title="أدخل قيمة الراتب المتغير هذا الشهر" />` : ''}
               <button data-pay-job="${job.id}" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow-sm transition cursor-pointer">
                 + إضافة الراتب الآن
               </button>
@@ -1402,7 +1412,7 @@
       }
 
       function renderJobsTab() {
-        const totalExpected = state.jobs.reduce((s, j) => s + (Number(j.salary) || 0), 0);
+        const totalExpected = state.jobs.filter(j => j.salaryMode !== 'variable').reduce((s, j) => s + (Number(j.salary) || 0), 0);
         const activeReminders = state.jobs.filter(j => j.reminderEnabled).length;
         document.getElementById('jobsTotalExpected').textContent = fmt(totalExpected);
         document.getElementById('jobsCountSub').textContent = `${state.jobs.length} مصادر عمل مسجلة`;
@@ -1442,8 +1452,8 @@
                 </div>
                 <div class="mt-4 flex items-baseline justify-between bg-slate-50 surface-sub p-3 rounded-xl border border-slate-100">
                   <div>
-                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-bold">${job.salaryMode === 'variable' ? 'متوسط / آخر راتب' : 'الراتب الشهري الثابت'}</div>
-                    <div class="text-xl font-extrabold text-emerald-700 dark:text-emerald-400 num">${fmt(job.salary)}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-bold">${job.salaryMode === 'variable' ? 'قيمة الراتب' : 'الراتب الشهري الثابت'}</div>
+                    <div class="text-lg sm:text-xl font-extrabold text-emerald-700 dark:text-emerald-400 num">${job.salaryMode === 'variable' ? (job.salary > 0 ? 'آخر صرف: ' + fmt(job.salary) : 'متغير — يُحدد عند الصرف') : fmt(job.salary)}</div>
                   </div>
                   <div class="text-left">
                     <div class="text-[11px] text-slate-500 dark:text-slate-400 font-bold">موعد الصرف</div>
@@ -1459,7 +1469,7 @@
                   <span>تنبيه شهري</span>
                 </label>
                 <div class="flex flex-wrap items-center gap-2">
-                  ${job.salaryMode === 'variable' ? `<input type="number" min="1" step="any" value="${job.salary}" data-pay-amount-input="${job.id}" class="w-24 border border-indigo-300 rounded-lg px-2 py-1 text-[11px] font-extrabold num" title="مبلغ الراتب المتغير" />` : ''}
+                  ${job.salaryMode === 'variable' ? `<input type="number" min="1" step="any" placeholder="المبلغ (ج.م)" value="${job.salary > 0 ? job.salary : ''}" data-pay-amount-input="${job.id}" class="w-28 border border-indigo-300 rounded-lg px-2 py-1 text-[11px] font-extrabold num" title="أدخل مبلغ الراتب المتغير" />` : ''}
                   <input type="date" value="${TODAY_ISO}" data-pay-date-input="${job.id}" class="border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold num" title="تاريخ إضافة الراتب" />
                   <button data-pay-job="${job.id}" class="${paidThisMonth ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">
                     ${paidThisMonth ? '+ دفعة إضافية' : '+ إضافة الراتب'}
@@ -2610,6 +2620,7 @@
       const jobModal = document.getElementById('addJobModal');
       const openJobModal = () => {
         document.getElementById('jobStartDate').value = TODAY_ISO;
+        syncJobSalaryModeUI();
         jobModal.classList.remove('hidden');
         jobModal.classList.add('flex');
       };
@@ -2619,25 +2630,43 @@
       document.getElementById('closeJobModalBtn').addEventListener('click', closeJobModal);
       document.getElementById('cancelJobModalBtn').addEventListener('click', closeJobModal);
 
+      function syncJobSalaryModeUI() {
+        const checked = document.querySelector('input[name="jobSalaryMode"]:checked');
+        const mode = checked ? checked.value : 'fixed';
+        const isVar = mode === 'variable';
+        const salaryWrapper = document.getElementById('jobSalaryWrapper');
+        const salaryInput = document.getElementById('jobSalary');
+        const payGrid = document.getElementById('jobSalaryPayGrid');
+        const immWrapper = document.getElementById('jobLogImmediatelyWrapper');
+        const immCheck = document.getElementById('jobLogImmediately');
+        const varNote = document.getElementById('jobVariableNote');
+
+        salaryWrapper.classList.toggle('hidden', isVar);
+        payGrid.classList.toggle('grid-cols-2', !isVar);
+        payGrid.classList.toggle('grid-cols-1', isVar);
+        salaryInput.required = !isVar;
+        if (isVar) salaryInput.value = '';
+        immWrapper.classList.toggle('hidden', isVar);
+        if (isVar) immCheck.checked = false;
+        varNote.classList.toggle('hidden', !isVar);
+      }
+
       document.querySelectorAll('input[name="jobSalaryMode"]').forEach(r => {
-        r.addEventListener('change', () => {
-          const mode = document.querySelector('input[name="jobSalaryMode"]:checked').value;
-          const lbl = document.getElementById('jobSalaryLabel');
-          if (lbl) lbl.textContent = mode === 'variable' ? 'متوسط / الراتب المتوقع (ج.م)' : 'الراتب الشهري الثابت (ج.م)';
-        });
+        r.addEventListener('change', syncJobSalaryModeUI);
       });
 
       document.getElementById('addJobForm').addEventListener('submit', e => {
         e.preventDefault();
         const title = document.getElementById('jobTitle').value.trim();
         const salaryMode = document.querySelector('input[name="jobSalaryMode"]:checked').value || 'fixed';
-        const salary = Number(document.getElementById('jobSalary').value) || 0;
+        const isVar = salaryMode === 'variable';
+        const salary = isVar ? 0 : (Number(document.getElementById('jobSalary').value) || 0);
         const payDay = Math.min(31, Math.max(1, Number(document.getElementById('jobPayDay').value) || 1));
         const jobType = document.getElementById('jobType').value;
         const addDate = document.getElementById('jobStartDate').value || TODAY_ISO;
         const reminderEnabled = document.getElementById('jobReminderEnabled').checked;
-        const logImmediately = document.getElementById('jobLogImmediately').checked;
-        if (!title || salary <= 0) return;
+        const logImmediately = !isVar && document.getElementById('jobLogImmediately').checked;
+        if (!title || (!isVar && salary <= 0)) return;
 
         state.jobs.push({
           id: 'j_' + Date.now(),
@@ -2652,11 +2681,10 @@
         });
 
         if (logImmediately) {
-          const modeLabel = salaryMode === 'variable' ? 'راتب متغير' : 'راتب ثابت';
           state.transactions.unshift({
             id: 'sal_' + Date.now(),
             type: 'income',
-            title: `راتب (${modeLabel}): ${title}`,
+            title: `راتب (راتب ثابت): ${title}`,
             amount: salary,
             date: addDate,
             week: weekFromDate(addDate),
@@ -2669,6 +2697,7 @@
         document.getElementById('addJobForm').reset();
         document.getElementById('jobReminderEnabled').checked = true;
         document.getElementById('jobLogImmediately').checked = true;
+        syncJobSalaryModeUI();
         closeJobModal();
         renderAll();
         switchTab('jobs');
