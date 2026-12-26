@@ -1153,16 +1153,26 @@
       <!-- 5. Heatmap Calendar + Weekday Performance -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">خريطة نشاط الشهر (Heatmap)</h3>
-            <div class="flex items-center gap-1.5 text-[10px] font-bold text-slate-500">
-              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-slate-200 inline-block"></i>راحة</span>
-              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-sky-400 inline-block"></i>شفت</span>
-              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-amber-400 inline-block"></i>شفتين</span>
-              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-purple-600 inline-block"></i>24س/نايت</span>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">خريطة النشاط الذكية (Heatmap)</h3>
+              <p class="text-[11px] text-slate-500">اضغط على أي يوم لعرض التفاصيل أو التعديل أو التسجيل الفوري</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="inline-flex rounded-xl bg-slate-100 p-0.5 text-[11px] font-extrabold">
+                <button id="btnHmModeShifts" type="button" class="px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-xs cursor-pointer transition">نوع الشفت</button>
+                <button id="btnHmModeMoney" type="button" class="px-2.5 py-1 rounded-lg text-slate-500 cursor-pointer transition">الدخل (ج.م)</button>
+              </div>
+              <div class="inline-flex rounded-xl bg-slate-100 p-0.5 text-[11px] font-extrabold">
+                <button id="btnHmRangeCycle" type="button" class="px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-xs cursor-pointer transition">دورة 26←25</button>
+                <button id="btnHmRangeMonth" type="button" class="px-2.5 py-1 rounded-lg text-slate-500 cursor-pointer transition">الشهر</button>
+              </div>
             </div>
           </div>
+          <div id="heatmapLegendBar" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-bold text-slate-500"></div>
           <div id="statsHeatmapGrid" class="grid grid-cols-7 gap-1.5 text-center"></div>
+          <div id="heatmapSummaryStrip" class="grid grid-cols-3 gap-2 pt-1 text-center"></div>
+          <div id="heatmapDayDetailCard" class="hidden p-3.5 rounded-2xl border border-slate-200 bg-slate-50/90 space-y-2"></div>
         </div>
 
         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
@@ -2692,7 +2702,20 @@
           totalHrs += rowHrs;
           if (item.hasMorning && item.hasEvening && item.hasNight && inPayroll) full24hCount += 1;
           if (!bestDay || rowPay > bestDay.pay) bestDay = { date: item.date, pay: rowPay, hrs: rowHrs };
-          dayPayMap[item.date] = { pay: rowPay, hrs: rowHrs, shifts: shiftCount, hasNight: Boolean(item.hasNight && inPayroll), is24h: Boolean(item.hasMorning && item.hasEvening && item.hasNight) };
+          dayPayMap[item.date] = {
+            id: item.id,
+            pay: rowPay,
+            hrs: rowHrs,
+            shifts: shiftCount,
+            hasMorning: Boolean(item.hasMorning && inPayroll),
+            isPartialMorning: Boolean(item.hasMorning && inPayroll && (item.morningHours || 0) < config.morningThreshold - 0.001),
+            hasEvening: Boolean(item.hasEvening && inEvening),
+            hasNight: Boolean(item.hasNight && inPayroll),
+            is24h: Boolean(item.hasMorning && item.hasEvening && item.hasNight),
+            mPay: (item.hasMorning && inPayroll) ? (item.morningPay || 0) : 0,
+            ePay: (item.hasEvening && inEvening) ? (item.eveningPay || 0) : 0,
+            nPay: (item.hasNight && inPayroll) ? (item.nightPay || 0) : 0
+          };
 
           const dp = item.date.split('-').map(Number);
           if (dp.length === 3) {
@@ -2971,28 +2994,9 @@
           }).join('')}
         </div>`;
 
-      // 6. Monthly Activity Heatmap Calendar
-      const hmGrid = document.getElementById('statsHeatmapGrid');
-      const dayHeaders = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
-      const firstDayObj = new Date(cy, (cm || 1) - 1, 1);
-      const daysInMo = new Date(cy, cm || 1, 0).getDate();
-      const startOffset = firstDayObj.getDay();
-      let hmHtml = dayHeaders.map(d => `<div class="text-[11px] font-extrabold text-slate-400 pb-1">${d}</div>`).join('');
-      for (let pad = 0; pad < startOffset; pad++) hmHtml += '<div></div>';
-      for (let d = 1; d <= daysInMo; d++) {
-        const ds = `${cy}-${String(cm).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const info = cur.dayPayMap[ds];
-        let cls = 'bg-slate-100 text-slate-400';
-        let tip = `${ds}: راحة`;
-        if (info) {
-          tip = `${ds}: ${formatMoney(info.pay)} (${info.hrs.toFixed(1)} س)`;
-          if (info.is24h || info.hasNight) cls = 'bg-purple-600 text-white shadow-xs';
-          else if (info.shifts >= 2) cls = 'bg-amber-400 text-amber-950';
-          else cls = 'bg-sky-500 text-white';
-        }
-        hmHtml += `<div title="${tip}" class="h-8 rounded-xl flex items-center justify-center text-xs font-extrabold tabular-nums ${cls}">${d}</div>`;
-      }
-      hmGrid.innerHTML = hmHtml;
+      // 6. Interactive Pro Activity Heatmap Calendar (Shifts/Money + Cycle 26->25/Month + Tap Details + Streak)
+      window._lastHeatmapCtx = { cy, cm, cur, mVal };
+      if (typeof renderProHeatmap === 'function') renderProHeatmap();
 
       // 7. Weekday Performance Mini-Bars
       const wdNames = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -4639,9 +4643,225 @@
         showToast('تم نسخ رابط اختصار البصمة المباشر 👆');
       });
 
+      // Pro Heatmap toggles
+      const btnHmShifts = document.getElementById('btnHmModeShifts');
+      const btnHmMoney = document.getElementById('btnHmModeMoney');
+      const btnHmCycle = document.getElementById('btnHmRangeCycle');
+      const btnHmMonth = document.getElementById('btnHmRangeMonth');
+      if (btnHmShifts) btnHmShifts.addEventListener('click', () => { window._hmMode = 'shifts'; renderProHeatmap(); });
+      if (btnHmMoney) btnHmMoney.addEventListener('click', () => { window._hmMode = 'money'; renderProHeatmap(); });
+      if (btnHmCycle) btnHmCycle.addEventListener('click', () => { window._hmRange = 'cycle'; window._hmSelectedDate = null; renderProHeatmap(); });
+      if (btnHmMonth) btnHmMonth.addEventListener('click', () => { window._hmRange = 'month'; window._hmSelectedDate = null; renderProHeatmap(); });
+
+      const hmGridEl = document.getElementById('statsHeatmapGrid');
+      if (hmGridEl) {
+        hmGridEl.addEventListener('click', (e) => {
+          const cell = e.target.closest('[data-hm-date]');
+          if (!cell) return;
+          window._hmSelectedDate = cell.getAttribute('data-hm-date');
+          renderProHeatmap();
+        });
+      }
+
+      const hmDetailEl = document.getElementById('heatmapDayDetailCard');
+      if (hmDetailEl) {
+        hmDetailEl.addEventListener('click', (e) => {
+          const editBtn = e.target.closest('[data-hm-edit-id]');
+          if (editBtn) {
+            startEditEntry(editBtn.getAttribute('data-hm-edit-id'));
+            return;
+          }
+          const addBtn = e.target.closest('[data-hm-add-date]');
+          if (addBtn) {
+            const targetDate = addBtn.getAttribute('data-hm-add-date');
+            setMainViewTab('main');
+            const dateInp = document.getElementById('entryDate');
+            if (dateInp) dateInp.value = targetDate;
+            const manualBox = document.getElementById('manualEntryCollapsible');
+            const manualToggle = document.getElementById('btnToggleManualEntry');
+            if (manualBox && manualBox.classList.contains('hidden') && manualToggle) manualToggle.click();
+            const sec = document.getElementById('manualEntrySection');
+            if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            showToast(`جاهز لتسجيل شفت يوم ${targetDate}`);
+          }
+        });
+      }
+
       updatePushModalUI();
       checkCycle25ReviewAlert();
       handleLaunchUrlAction();
+    }
+
+    window._hmMode = 'shifts';   // 'shifts' | 'money'
+    window._hmRange = 'cycle';   // 'cycle' (26->25) | 'month' (1->end)
+    window._hmSelectedDate = null;
+
+    function renderProHeatmap() {
+      const ctx = window._lastHeatmapCtx;
+      const hmGrid = document.getElementById('statsHeatmapGrid');
+      const legendEl = document.getElementById('heatmapLegendBar');
+      const summaryEl = document.getElementById('heatmapSummaryStrip');
+      const detailEl = document.getElementById('heatmapDayDetailCard');
+      if (!ctx || !hmGrid) return;
+
+      const { cy, cm, cur } = ctx;
+      const mode = window._hmMode || 'shifts';
+      const rangeMode = window._hmRange || 'cycle';
+
+      const activeCls = 'px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-xs cursor-pointer transition';
+      const idleCls = 'px-2.5 py-1 rounded-lg text-slate-500 cursor-pointer transition';
+      const bS = document.getElementById('btnHmModeShifts');
+      const bM = document.getElementById('btnHmModeMoney');
+      const bC = document.getElementById('btnHmRangeCycle');
+      const bMo = document.getElementById('btnHmRangeMonth');
+      if (bS && bM) { bS.className = mode === 'shifts' ? activeCls : idleCls; bM.className = mode === 'money' ? activeCls : idleCls; }
+      if (bC && bMo) { bC.className = rangeMode === 'cycle' ? activeCls : idleCls; bMo.className = rangeMode === 'month' ? activeCls : idleCls; }
+
+      if (legendEl) {
+        if (mode === 'shifts') {
+          legendEl.innerHTML = [
+            '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-amber-400 inline-block"></i>صباحي</span>',
+            '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-amber-100 border border-dashed border-amber-500 inline-block"></i>&lt;6س</span>',
+            '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-rose-500 inline-block"></i>عيادات</span>',
+            '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-blue-600 inline-block"></i>ليلي</span>',
+            '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-slate-900 inline-block"></i>مختلط/24س</span>',
+            '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded border-2 border-amber-500 inline-block"></i>قفل يوم 25</span>'
+          ].join('');
+        } else {
+          legendEl.innerHTML = [
+            '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-slate-200 inline-block"></i>0 ج</span>',
+            '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-emerald-200 inline-block"></i>أقل من 700</span>',
+            '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-emerald-400 inline-block"></i>700–1200</span>',
+            '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-emerald-600 inline-block"></i>1200–1800</span>',
+            '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-emerald-800 inline-block"></i>1800+ ج</span>'
+          ].join('');
+        }
+      }
+
+      const dates = [];
+      if (rangeMode === 'cycle' && cur.range) {
+        const sParts = cur.range.startDate.split('-').map(Number);
+        const eParts = cur.range.endDate.split('-').map(Number);
+        const dCur = new Date(sParts[0], sParts[1] - 1, sParts[2]);
+        const dEnd = new Date(eParts[0], eParts[1] - 1, eParts[2]);
+        while (dCur <= dEnd) {
+          dates.push(new Date(dCur.getTime()));
+          dCur.setDate(dCur.getDate() + 1);
+        }
+      } else {
+        const daysInMo = new Date(cy, cm || 1, 0).getDate();
+        for (let d = 1; d <= daysInMo; d++) dates.push(new Date(cy, (cm || 1) - 1, d));
+      }
+
+      const dayHeaders = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+      const startOffset = dates.length ? dates[0].getDay() : 0;
+      let hmHtml = dayHeaders.map(d => `<div class="text-[11px] font-extrabold text-slate-400 pb-1">${d}</div>`).join('');
+      for (let pad = 0; pad < startOffset; pad++) hmHtml += '<div></div>';
+
+      let workDays = 0, restDays = 0, curStreak = 0, maxStreak = 0;
+      dates.forEach((dtObj) => {
+        const y = dtObj.getFullYear();
+        const m = dtObj.getMonth() + 1;
+        const d = dtObj.getDate();
+        const ds = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const info = cur.dayPayMap[ds];
+        const isDay25 = d === 25;
+        const isSelected = window._hmSelectedDate === ds;
+
+        if (info) {
+          workDays += 1;
+          curStreak += 1;
+          if (curStreak > maxStreak) maxStreak = curStreak;
+        } else {
+          restDays += 1;
+          curStreak = 0;
+        }
+
+        let cls = 'bg-slate-100 text-slate-400';
+        let dotsHtml = '';
+        if (info) {
+          if (mode === 'money') {
+            if (info.pay >= 1800) cls = 'bg-emerald-800 text-white shadow-xs';
+            else if (info.pay >= 1200) cls = 'bg-emerald-600 text-white';
+            else if (info.pay >= 700) cls = 'bg-emerald-400 text-emerald-950';
+            else cls = 'bg-emerald-200 text-emerald-900';
+          } else {
+            if (info.shifts >= 2 || info.is24h) {
+              cls = 'bg-slate-900 text-white shadow-xs';
+              const dots = [];
+              if (info.hasMorning) dots.push('<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>');
+              if (info.hasEvening) dots.push('<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>');
+              if (info.hasNight) dots.push('<span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>');
+              dotsHtml = `<div class="flex items-center justify-center gap-0.5 mt-0.5">${dots.join('')}</div>`;
+            } else if (info.hasMorning) {
+              cls = info.isPartialMorning
+                ? 'bg-amber-100 text-amber-900 border-2 border-dashed border-amber-500'
+                : 'bg-amber-400 text-amber-950';
+            } else if (info.hasEvening) {
+              cls = 'bg-rose-500 text-white';
+            } else if (info.hasNight) {
+              cls = 'bg-blue-600 text-white';
+            }
+          }
+        }
+
+        const ring25 = isDay25 ? 'ring-2 ring-amber-500' : '';
+        const ringSel = isSelected ? 'ring-2 ring-offset-1 ring-slate-900 scale-105' : '';
+        const subBadge = isDay25 ? '<span class="text-[8px] leading-none opacity-80">قفل</span>' : dotsHtml;
+
+        hmHtml += `<button type="button" data-hm-date="${ds}" class="h-10 rounded-xl flex flex-col items-center justify-center text-xs font-extrabold tabular-nums transition cursor-pointer ${cls} ${ring25} ${ringSel}"><span>${d}</span>${subBadge}</button>`;
+      });
+
+      hmGrid.innerHTML = hmHtml;
+
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-[10px] font-bold text-emerald-700">أيام الشغل</div>
+            <div class="text-sm font-extrabold text-emerald-900 tabular-nums">${workDays} يوم</div>
+          </div>
+          <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-[10px] font-bold text-slate-500">أيام الراحة</div>
+            <div class="text-sm font-extrabold text-slate-800 tabular-nums">${restDays} يوم</div>
+          </div>
+          <div class="p-2 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="text-[10px] font-bold text-amber-700">أطول سلسلة شغل</div>
+            <div class="text-sm font-extrabold text-amber-900 tabular-nums">${maxStreak} يوم</div>
+          </div>`;
+      }
+
+      if (detailEl) {
+        if (!window._hmSelectedDate) {
+          detailEl.classList.add('hidden');
+        } else {
+          const selDate = window._hmSelectedDate;
+          const info = cur.dayPayMap[selDate];
+          detailEl.classList.remove('hidden');
+          if (info) {
+            const tags = [];
+            if (info.hasMorning) tags.push(`<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-extrabold">☀️ صباحي: ${formatMoney(info.mPay)}${info.isPartialMorning ? ' (&lt;6س)' : ''}</span>`);
+            if (info.hasEvening) tags.push(`<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-900 text-[11px] font-extrabold">🔴 عيادات: ${formatMoney(info.ePay)}</span>`);
+            if (info.hasNight) tags.push(`<span class="px-2 py-0.5 rounded-lg bg-blue-100 text-blue-900 text-[11px] font-extrabold">🌙 ليلي: ${formatMoney(info.nPay)}</span>`);
+            detailEl.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-extrabold text-slate-900">📅 يوم ${selDate} — ${formatMoney(info.pay)} (${info.hrs.toFixed(1)} س)</div>
+                  <div class="flex flex-wrap gap-1.5 mt-1.5">${tags.join('')}</div>
+                </div>
+                <button type="button" data-hm-edit-id="${info.id}" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold cursor-pointer shrink-0">تعديل</button>
+              </div>`;
+          } else {
+            detailEl.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-extrabold text-slate-800">📅 يوم ${selDate} — يوم راحة</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">لا توجد شفتات مسجلة في هذا اليوم</div>
+                </div>
+                <button type="button" data-hm-add-date="${selDate}" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer shrink-0">+ تسجيل شفت</button>
+              </div>`;
+          }
+        }
+      }
     }
 
     init();
