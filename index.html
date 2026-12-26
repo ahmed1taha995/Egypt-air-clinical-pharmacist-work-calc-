@@ -4532,18 +4532,18 @@
         const cleanUrl = window.location.pathname + window.location.hash;
         window.history.replaceState({}, document.title, cleanUrl);
         if (action === 'quick-punch') {
-          setMainViewTab('main');
+          if (typeof window._setMainViewTab === 'function') window._setMainViewTab('main');
           setTimeout(() => {
             handleFingerprintTap();
             if (navigator.vibrate) navigator.vibrate([45, 30, 65]);
             showToast(activePunch ? 'تم تسجيل بصمة الحضور فوراً من الاختصار 👆' : 'تم تسجيل الانصراف وحفظ الشفت فوراً ✅');
           }, 250);
         } else if (action === 'quick-add') {
-          setMainViewTab('main');
+          if (typeof window._setMainViewTab === 'function') window._setMainViewTab('main');
           const btn = document.getElementById('btnToggleManualEntry');
           if (btn && btn.getAttribute('aria-expanded') !== 'true') btn.click();
         } else if (action === 'log') {
-          setMainViewTab('log');
+          if (typeof window._setMainViewTab === 'function') window._setMainViewTab('log');
         }
       } catch (e) {}
     }
