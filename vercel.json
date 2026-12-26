@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/notify?type=cycle",
+      "schedule": "0 18 24,25 * *"
+    },
+    {
+      "path": "/api/notify?type=fingerprint",
+      "schedule": "0 22 * * *"
+    }
+  ]
+}
