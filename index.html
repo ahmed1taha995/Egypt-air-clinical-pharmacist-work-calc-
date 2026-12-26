@@ -5096,5 +5096,19 @@
     initDriveAndPWA();
     initV36Upgrades();
   </script>
+
+  <script>
+    document.addEventListener('change', (e) => {
+      if (e.target && (e.target.id === 'chkMakeupLate' || (e.target.type === 'checkbox' && ((e.target.parentElement?.innerText || '') + (e.target.closest('label')?.innerText || '')).includes('تعويض')))) {
+        const url = e.target.checked
+          ? '/api/schedule-makeup?minutes=360'
+          : '/api/schedule-makeup?cancel=1';
+        fetch(url)
+          .then(r => r.json())
+          .then(d => console.log('Makeup reminder:', d))
+          .catch(err => console.error(err));
+      }
+    });
+  </script>
 </body>
 </html>
