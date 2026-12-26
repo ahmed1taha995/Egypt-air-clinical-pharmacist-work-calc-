@@ -4,8 +4,8 @@
   "description": "بصمة وحاسبة شفتات ومرتب الصيادلة بنظام الزيارة بمستشفى مصر للطيران",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f1f5f9",
-  "theme_color": "#00A8E8",
+  "background_color": "#0F172A",
+  "theme_color": "#0F172A",
   "dir": "rtl",
   "lang": "ar",
   "icons": [
@@ -20,6 +20,44 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "بصمة سريعة الآن",
+      "short_name": "بصمة سريعة",
+      "description": "تسجيل بصمة الحضور أو الانصراف فوراً بضغطة واحدة",
+      "url": "./?action=quick-punch",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "تسجيل شفت يدوي",
+      "short_name": "إضافة شفت",
+      "description": "فتح نافذة تسجيل يوم جديد",
+      "url": "./?action=quick-add",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "السجل ومطابقة البنك",
+      "short_name": "السجل",
+      "description": "مراجعة أيام الدورة ومطابقة الراتب مع البنك",
+      "url": "./?action=log",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }
