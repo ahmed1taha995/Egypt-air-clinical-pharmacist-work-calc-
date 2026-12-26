@@ -4724,7 +4724,7 @@
             '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-amber-100 border border-dashed border-amber-500 inline-block"></i>&lt;6س</span>',
             '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-rose-500 inline-block"></i>عيادات</span>',
             '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-blue-600 inline-block"></i>ليلي</span>',
-            '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded bg-slate-900 inline-block"></i>مختلط/24س</span>',
+            '<span class="inline-flex items-center gap-1"><i class="w-3 h-2.5 rounded inline-block" style="background:linear-gradient(to left,#fbbf24 33.3%,#f43f5e 33.3% 66.6%,#2563eb 66.6%)"></i>مختلط/24س</span>',
             '<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded border-2 border-amber-500 inline-block"></i>قفل يوم 25</span>'
           ].join('');
         } else {
@@ -4778,7 +4778,8 @@
         }
 
         let cls = 'bg-slate-100 text-slate-400';
-        let dotsHtml = '';
+        let cellStyle = '';
+        let numWrapCls = '';
         if (info) {
           if (mode === 'money') {
             if (info.pay >= 1800) cls = 'bg-emerald-800 text-white shadow-xs';
@@ -4786,13 +4787,19 @@
             else if (info.pay >= 700) cls = 'bg-emerald-400 text-emerald-950';
             else cls = 'bg-emerald-200 text-emerald-900';
           } else {
-            if (info.shifts >= 2 || info.is24h) {
-              cls = 'bg-slate-900 text-white shadow-xs';
-              const dots = [];
-              if (info.hasMorning) dots.push('<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>');
-              if (info.hasEvening) dots.push('<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>');
-              if (info.hasNight) dots.push('<span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>');
-              dotsHtml = `<div class="flex items-center justify-center gap-0.5 mt-0.5">${dots.join('')}</div>`;
+            const colors = [];
+            if (info.hasMorning) colors.push(info.isPartialMorning ? '#fde68a' : '#fbbf24');
+            if (info.hasEvening) colors.push('#f43f5e');
+            if (info.hasNight) colors.push('#2563eb');
+
+            if (colors.length === 3) {
+              cls = 'text-white shadow-xs';
+              cellStyle = `background: linear-gradient(to left, ${colors[0]} 0% 33.33%, ${colors[1]} 33.33% 66.66%, ${colors[2]} 66.66% 100%);`;
+              numWrapCls = 'px-1.5 py-0.5 rounded-md bg-slate-900/55 text-white leading-none';
+            } else if (colors.length === 2) {
+              cls = 'text-white shadow-xs';
+              cellStyle = `background: linear-gradient(to left, ${colors[0]} 0% 50%, ${colors[1]} 50% 100%);`;
+              numWrapCls = 'px-1.5 py-0.5 rounded-md bg-slate-900/50 text-white leading-none';
             } else if (info.hasMorning) {
               cls = info.isPartialMorning
                 ? 'bg-amber-100 text-amber-900 border-2 border-dashed border-amber-500'
@@ -4807,9 +4814,10 @@
 
         const ring25 = isDay25 ? 'ring-2 ring-amber-500' : '';
         const ringSel = isSelected ? 'ring-2 ring-offset-1 ring-slate-900 scale-105' : '';
-        const subBadge = isDay25 ? '<span class="text-[8px] leading-none opacity-80">قفل</span>' : dotsHtml;
+        const subBadge = isDay25 ? '<span class="text-[8px] leading-none mt-0.5 px-1 rounded bg-slate-900/45 text-white">قفل</span>' : '';
+        const styleAttr = cellStyle ? ` style="${cellStyle}"` : '';
 
-        hmHtml += `<button type="button" data-hm-date="${ds}" class="h-10 rounded-xl flex flex-col items-center justify-center text-xs font-extrabold tabular-nums transition cursor-pointer ${cls} ${ring25} ${ringSel}"><span>${d}</span>${subBadge}</button>`;
+        hmHtml += `<button type="button" data-hm-date="${ds}"${styleAttr} class="h-10 rounded-xl flex flex-col items-center justify-center text-xs font-extrabold tabular-nums transition cursor-pointer ${cls} ${ring25} ${ringSel}"><span class="${numWrapCls}">${d}</span>${subBadge}</button>`;
       });
 
       hmGrid.innerHTML = hmHtml;
